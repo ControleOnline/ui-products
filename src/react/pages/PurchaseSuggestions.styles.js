@@ -211,3 +211,34 @@ export const inlineStyle_481_20 = {
   marginTop: 6,
 };
 
+
+/* ─── sugestão por lucro e fornecedor (ui-products#42) ───────────────── */
+export const suggestionStyles = StyleSheet.create({
+  toolbar:        { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#E2E8F0', padding: 12, marginBottom: 12, gap: 10 },
+  segmentRow:     { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  segment:        { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#fff' },
+  segmentText:    { fontSize: 13, fontWeight: '700', color: '#334155' },
+  dateRow:        { flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
+  dateInput:      { minWidth: 130, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, fontSize: 13, color: '#0F172A', backgroundColor: '#fff' },
+  dateLabel:      { fontSize: 12, color: '#64748B', fontWeight: '600' },
+  applyBtn:       { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10 },
+  applyBtnText:   { color: '#fff', fontWeight: '700', fontSize: 13 },
+  filterRow:      { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
+  filterToggle:   { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  filterText:     { fontSize: 13, color: '#334155', fontWeight: '600' },
+  generateBtn:    { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1 },
+  generateText:   { fontSize: 13, fontWeight: '700' },
+  hint:           { fontSize: 12, color: '#64748B' },
+  feedback:       { borderRadius: 10, padding: 10, marginBottom: 10 },
+  feedbackText:   { fontSize: 13, fontWeight: '600' },
+  groupTotals:    { marginLeft: 'auto', alignItems: 'flex-end', marginRight: 6 },
+  groupProfit:    { fontSize: 13, fontWeight: '800', color: '#166534' },
+  groupCount:     { fontSize: 11, color: '#64748B' },
+  metricsRow:     { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 4 },
+  metric:         { fontSize: 12, color: '#475569' },
+  metricStrong:   { fontWeight: '800', color: '#0F172A' },
+  profitText:     { fontSize: 12, fontWeight: '800', color: '#166534' },
+  fullText:       { fontSize: 12, color: '#7C3AED', fontWeight: '600' },
+  okBadge:        { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: '#F1F5F9' },
+  okBadgeText:    { fontSize: 12, fontWeight: '700', color: '#64748B' },
+});

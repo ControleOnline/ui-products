@@ -1,0 +1,20 @@
+name: Unit tests
+
+on:
+  pull_request:
+    branches: [dev, staging, master]
+
+permissions:
+  contents: read
+
+jobs:
+  domain-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Pure domain helpers (no install needed)
+        run: |
+          node --test src/tests/react/domain/autoManage.test.mjs src/tests/react/domain/serviceUnitOptions.test.mjs
