@@ -389,6 +389,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  tableMarginCell: {
+    width: 96,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 2,
+  },
   tablePriceCell: {
     width: 112,
     alignItems: 'flex-end',

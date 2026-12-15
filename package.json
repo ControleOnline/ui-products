@@ -6,10 +6,11 @@
   "license": "MIT",
   "main": "src/react/index.js",
   "scripts": {
-    "test": "npm run test:service-units && npm run test:product-form && npm run test:category-form",
+    "test": "npm run test:service-units && npm run test:product-form && npm run test:category-form && npm run test:auto-manage",
     "test:service-units": "node --test src/tests/react/domain/serviceUnitOptions.test.mjs",
     "test:product-form": "node --test src/tests/react/components/ProductForm.hookOrder.test.mjs",
     "test:category-form": "node --test src/tests/react/pages/ManagerCategoryFormModal.contract.test.mjs",
+    "test:auto-manage": "node --test src/tests/react/domain/autoManage.test.mjs",
     "test:coverage": "c8 --reporter=clover --report-dir coverage npm test"
   },
   "devDependencies": {
