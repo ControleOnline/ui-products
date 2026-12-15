@@ -509,10 +509,11 @@ const PurchaseForm = () => {
         productDescription: String(p.productDescription || p.description || '').trim() || null,
         productType:        p.productType   || null,
         qty:                String(p.suggestedQty || 1),
-        price:              '',
+        price:              isTransfer ? '' : (p.price ? String(p.price) : ''),
         inInventoryId:      isTransfer ? null : (p.inInventoryId || null),
         inInventoryName:    isTransfer ? null : (p.inInventoryName || null),
-        supplier:           null,
+        // Purchase suggestion by supplier (ui-products#42) presets supplier and last cost.
+        supplier:           isTransfer ? null : (p.supplier?.id ? p.supplier : null),
         comment:            '',
       })));
     }

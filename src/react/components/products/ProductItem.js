@@ -13,6 +13,7 @@ import { resolveProductCoverUrl } from '@controleonline/ui-products/src/react/do
 import { buildCustomizeScreenRouteParams } from '@controleonline/ui-products/src/react/pages/customizationOrderContext';
 import {app_type} from '@appType';
 import ProductSearchResult from './ProductSearchResult';
+import MarginBadge from './MarginBadge';
 import legacyStyles from './ProductItem.styles';
 
 export {PRODUCT_TYPE_CONFIG, getProductTypeLabel, getProductTypePluralLabel, resolveProductTypeTheme} from './productTypeMetadata';
@@ -342,6 +343,12 @@ const ProductItem = ({
         <View style={styles.tableQueueCell}>
           <Text style={styles.tableMutedText} numberOfLines={1}>{queueLabel || '-'}</Text>
         </View>
+        {isManager && (
+          <View style={styles.tableMarginCell}>
+            <Text style={styles.tableMutedText} numberOfLines={1}>Margem</Text>
+            <MarginBadge product={product} compact />
+          </View>
+        )}
         <View style={styles.tablePriceCell}>
           <Text style={[styles.price, isSupplyCatalog && styles.supplyPrice]} numberOfLines={1}>
             {Formatter.formatMoney(product.price)}
@@ -492,6 +499,7 @@ const ProductItem = ({
               {product.quantity > 0 ? `${product.quantity} × ` : ''}
               {Formatter.formatMoney(product.price)}
             </Text>
+            {isManager && <MarginBadge product={product} />}
           </View>
 
           <View style={styles.actionWrap}>
