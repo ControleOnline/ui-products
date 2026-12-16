@@ -21,7 +21,11 @@ test('margin badge levels', () => {
   assert.equal(resolveMarginBadge({price: 80, currentCost: 90}).level, 'loss');
   assert.equal(resolveMarginBadge({price: 100, currentCost: 90}).level, 'low');
   assert.equal(resolveMarginBadge({price: 200, currentCost: 100}).level, 'ok');
-  assert.deepEqual(resolveMarginBadge({price: 10}), {level: 'none', label: 'sem custo', margin: null});
+  assert.deepEqual(resolveMarginBadge({price: 10}), {level: 'none', label: 'sem custo', margin: null, estimated: false});
+  const estimated = resolveMarginBadge({price: 100, currentCost: 50, currentCostEstimated: true});
+  assert.equal(estimated.estimated, true);
+  assert.equal(estimated.label, '50,0% (est.)');
+  assert.equal(resolveMarginBadge({price: 100, currentCost: 50}).label, '50,0%');
 });
 
 test('suggestion params by period', () => {
