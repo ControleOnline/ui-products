@@ -9,6 +9,8 @@ const TYPE_OPTIONS = [
   { key: 'internal',     label: 'Interno',        icon: 'home-outline',       color: '#6366F1', bg: '#EEF2FF' },
   { key: 'consignment',  label: 'Consignação',    icon: 'swap-horizontal',    color: '#D97706', bg: '#FFFBEB' },
   { key: 'damaged',      label: 'Avariado',       icon: 'alert-circle-outline', color: '#DC2626', bg: '#FEF2F2' },
+  // Marketplace warehouse (Mercado Livre Full): only informative, never counted as own stock (ui-products#42).
+  { key: 'fulfillment',  label: 'Full (marketplace)', icon: 'truck-fast-outline', color: '#7C3AED', bg: '#F5F3FF' },
 ];
 
 const InventoryForm = forwardRef(({ inventory, onSaved }, ref) => {

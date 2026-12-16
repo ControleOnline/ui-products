@@ -1,6 +1,15 @@
 import { StyleSheet } from 'react-native';
 
 const styles = StyleSheet.create({
+  autoHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  recalcBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
+  recalcBtnText: { fontSize: 12, fontWeight: '700', color: '#475569' },
+  autoFeedback: { fontSize: 12, color: '#475569', marginBottom: 8 },
+  autoBox: { borderTopWidth: 1, borderTopColor: '#E2E8F0', marginTop: 8, paddingTop: 8, gap: 4 },
+  autoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  autoLabel: { fontSize: 13, color: '#334155', fontWeight: '600' },
+  autoInfo: { fontSize: 12, color: '#475569' },
+  autoMuted: { fontSize: 11, color: '#94A3B8' },
   container:     { flex: 1, backgroundColor: '#F8FAFC' },
   scrollContent: { padding: 16, paddingBottom: 40 },
   emptyContainer: { padding: 16 },
@@ -146,6 +155,27 @@ export const inlineStyle_40_8 = (
   borderRadius: 7,
   backgroundColor: '#E2E8F0',
   marginBottom: mb,
+
+  channelChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
+    marginBottom: 4,
+  },
+  channelChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  channelChipText: {
+    fontSize: 11,
+    fontWeight: '600',
+    maxWidth: 90,
+  },
 });
 
 export const inlineStyle_49_24 = {

@@ -1,11 +1,16 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { api } from '@controleonline/ui-common/src/api';
 import { useStore } from '@store';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { resolveThemePalette } from '@controleonline/../../src/styles/branding';
-import { colors as baseColors } from '@controleonline/../../src/styles/colors';
+import { resolveThemePalette } from '@controleonline/ui-layout/src/styles/branding';
+import { colors as baseColors } from '@controleonline/ui-layout/src/styles/colors';
 import styles from './ProductStockForm.styles';
+import {
+  buildInventoryShowcaseMap,
+  getShowcaseChannelMeta,
+} from './stock/showcaseChannelMeta';
 
 import {
   MovementModal,
@@ -26,6 +31,17 @@ import { inlineStyle_57_14 } from './ProductStockForm.styles';
 const fmtN = v => {
   const n = parseFloat(String(v ?? 0).replace(',', '.'));
   return isNaN(n) ? '0' : n.toLocaleString('pt-BR', { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+};
+
+const fmtMoney = v => {
+  const n = parseFloat(String(v ?? '').replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '—';
+};
+
+const fmtDateTime = v => {
+  if (!v) return null;
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? null : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 };
 
 const toIRI = v => (typeof v === 'string' ? v : v?.['@id'] || null);
@@ -82,6 +98,7 @@ const ProductStockForm = ({ ProductId, rootNavigation }) => {
   const productInvStore  = useStore('product_inventories');
   const inventoriesStore = useStore('inventories');
   const productsStore    = useStore('products');
+  const productShowcaseStore = useStore('product_showcases');
 
   const { currentCompany }      = peopleStore.getters;
   const { colors: themeColors } = themeStore.getters;
@@ -120,6 +137,10 @@ const ProductStockForm = ({ ProductId, rootNavigation }) => {
   const [movRow, setMovRow]           = useState(null);
   const [movInv, setMovInv]           = useState(null);
   const [editRow, setEditRow]         = useState(null);
+  const [showcaseByInventory, setShowcaseByInventory] = useState({});
+  const [recalculating, setRecalculating] = useState(false);
+  const [autoFeedback, setAutoFeedback] = useState(null);
+  const [savingFlag, setSavingFlag] = useState(null);
 
   const productItem = productsStore.getters.item;
 
@@ -143,10 +164,14 @@ const ProductStockForm = ({ ProductId, rootNavigation }) => {
   const loadData = useCallback(async () => {
     if (!ProductId || !currentCompany?.id) return;
     try {
-      const [piData, invData] = await Promise.all([
+      const [piData, invData, scData] = await Promise.all([
         productInvStore.actions.getItems({ product: `/products/${ProductId}` }).catch(() => []),
         inventoriesStore.actions.getItems({
           people: `/people/${currentCompany.id}`,
+        }).catch(() => []),
+        productShowcaseStore.actions.getItems({
+          company: `/people/${currentCompany.id}`,
+          active: true,
         }).catch(() => []),
       ]);
       const map = {};
@@ -154,8 +179,10 @@ const ProductStockForm = ({ ProductId, rootNavigation }) => {
       setInvMap(map);
       setInventories(invData || []);
       setPiRows(piData || []);
+      setShowcaseByInventory(buildInventoryShowcaseMap(scData || []));
     } catch (_) {
       setPiRows([]);
+      setShowcaseByInventory({});
     }
   }, [ProductId, currentCompany?.id]);
 
@@ -230,6 +257,42 @@ const ProductStockForm = ({ ProductId, rootNavigation }) => {
     setEditRow(null);
   };
 
+  /* ── auto gestão (api-platform-products#27) ─────────────────────── */
+
+  const toggleAutoFlag = async (piRow, field) => {
+    if (!piRow?.id || savingFlag) return;
+    const value = piRow[field] === false;
+    setSavingFlag(`${piRow.id}-${field}`);
+    setPiRows(prev => (prev || []).map(r => r.id === piRow.id ? { ...r, [field]: value } : r));
+    try {
+      await productInvStore.actions.save({ id: piRow.id, [field]: value });
+    } catch (_) {
+      setPiRows(prev => (prev || []).map(r => r.id === piRow.id ? { ...r, [field]: !value } : r));
+      setAutoFeedback('Não foi possível salvar a opção.');
+    } finally {
+      setSavingFlag(null);
+    }
+  };
+
+  const recalculate = async () => {
+    if (!currentCompany?.id || recalculating) return;
+    setRecalculating(true);
+    setAutoFeedback(null);
+    try {
+      await api.fetch('/products/auto-manage/recalculate', {
+        method: 'POST',
+        params: { company: currentCompany.id },
+        body: { company: currentCompany.id },
+      });
+      setAutoFeedback('Recalculado pelas vendas.');
+      await loadData();
+    } catch (e) {
+      setAutoFeedback(e?.message || 'Erro ao recalcular.');
+    } finally {
+      setRecalculating(false);
+    }
+  };
+
   const openPurchaseFromStock = useCallback((params) => {
     let navRef = navigation;
     let guard  = 0;
@@ -269,7 +332,21 @@ const ProductStockForm = ({ ProductId, rootNavigation }) => {
       <ScrollView contentContainerStyle={styles.scrollContent}>
 
         <View style={styles.card}>
-          <Text style={styles.sectionHeader}>Estoque por Depósito</Text>
+          <View style={styles.autoHeaderRow}>
+            <Text style={styles.sectionHeader}>Estoque por Depósito</Text>
+            <TouchableOpacity
+              style={[styles.recalcBtn, { borderColor: buttonPalette.buttonBorderSecondary || '#CBD5E1' }]}
+              onPress={recalculate}
+              disabled={recalculating}
+              accessibilityLabel="Recalcular estoque e preço pelas vendas"
+            >
+              {recalculating
+                ? <ActivityIndicator size="small" color="#475569" />
+                : <MaterialCommunityIcons name="refresh" size={14} color="#475569" />}
+              <Text style={styles.recalcBtnText}>Recalcular</Text>
+            </TouchableOpacity>
+          </View>
+          {!!autoFeedback && <Text style={styles.autoFeedback}>{autoFeedback}</Text>}
 
           {mergedRows.length === 0 ? (
             <View style={styles.emptyBlock}>
@@ -302,6 +379,25 @@ const ProductStockForm = ({ ProductId, rootNavigation }) => {
                     <MaterialCommunityIcons name="warehouse" size={16} color={iconColor} style={inlineStyle_269_89} />
                     <Text style={[styles.snapshotCardTitle, { color: titleColor }]}>{inv.inventory}</Text>
                   </View>
+                  {!!(showcaseByInventory[String(inv.id)] || []).length && (
+                    <View style={styles.channelChipsRow}>
+                      {(showcaseByInventory[String(inv.id)] || []).map(sc => {
+                        const meta = getShowcaseChannelMeta(sc);
+                        return (
+                          <View
+                            key={`${inv.id}-${meta.id || meta.name}`}
+                            style={[styles.channelChip, { backgroundColor: meta.color }]}
+                            accessibilityLabel={`Canal ${meta.name}`}
+                          >
+                            <MaterialCommunityIcons name={meta.icon} size={11} color={meta.textColor} />
+                            <Text style={[styles.channelChipText, { color: meta.textColor }]} numberOfLines={1}>
+                              {meta.label}
+                            </Text>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  )}
                   {/* badges padrão */}
                   {(isDefaultIn || isDefaultOut) && (
                     <View style={styles.badgesRow}>
@@ -348,6 +444,45 @@ const ProductStockForm = ({ ProductId, rootNavigation }) => {
                       <Text style={styles.snapshotCellValue}>{fmtN(piRow?.maximum ?? 0)}</Text>
                     </View>
                   </View>
+                  {/* auto gestão do estoque e do preço deste depósito */}
+                  {hasPi && (
+                    <View style={styles.autoBox}>
+                      {inv.type === 'fulfillment' ? (
+                        <Text style={styles.autoInfo}>
+                          Full: {piRow.externalStock != null ? `${fmtN(piRow.externalStock)} no canal` : 'saldo não informado'}
+                          {piRow.restockSuggestion != null ? ` · sugestão ${fmtN(piRow.restockSuggestion)}` : ''}
+                          {piRow.restockLimitPct != null ? ` · envia ${fmtN(piRow.restockLimitPct)}%` : ''}
+                          {piRow.restockMaxQuantity != null ? ` (teto ${fmtN(piRow.restockMaxQuantity)})` : ''}
+                        </Text>
+                      ) : (
+                        <View style={styles.autoRow}>
+                          <Text style={styles.autoLabel}>Auto gerenciar estoque</Text>
+                          <Switch
+                            value={piRow.autoManageStock !== false}
+                            onValueChange={() => toggleAutoFlag(piRow, 'autoManageStock')}
+                            disabled={savingFlag === `${piRow.id}-autoManageStock`}
+                          />
+                        </View>
+                      )}
+                      <View style={styles.autoRow}>
+                        <Text style={styles.autoLabel}>Auto gerenciar preço</Text>
+                        <Switch
+                          value={piRow.autoManagePrice !== false}
+                          onValueChange={() => toggleAutoFlag(piRow, 'autoManagePrice')}
+                          disabled={savingFlag === `${piRow.id}-autoManagePrice`}
+                        />
+                      </View>
+                      <Text style={styles.autoInfo}>
+                        Preço mín {fmtMoney(piRow.minimumPrice)} · máx {fmtMoney(piRow.maximumPrice)}
+                      </Text>
+                      {!!fmtDateTime(piRow.autoManagedAt) && (
+                        <Text style={styles.autoMuted}>
+                          Calculado em {fmtDateTime(piRow.autoManagedAt)}
+                          {piRow.autoManageLog?.daily_demand != null ? ` · ${fmtN(piRow.autoManageLog.daily_demand)}/dia` : ''}
+                        </Text>
+                      )}
+                    </View>
+                  )}
                   {/* botões de ação */}
                   <View style={styles.actionRow}>
                     {hasPi && (
