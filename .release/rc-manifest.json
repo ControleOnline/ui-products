@@ -1,15 +1,15 @@
 {
-  "version": "1.0.48",
+  "version": "1.0.49",
   "rc": 1,
-  "branch": "rc/1.0.48-rc.1",
-  "baseMaster": "cda845255c58fd672a2ed24b1a3c23a772e4734c",
-  "baseTag": "v1.0.47",
+  "branch": "rc/1.0.49-rc.1",
+  "baseMaster": "d13829146885c18ff35f2aa844c64c7ba12c90fe",
+  "baseTag": "v1.0.48",
   "tasks": [
-    45
+    49
   ],
   "taskRepository": "ControleOnline/ui-products",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-products": "77652a496687bf09ac102cf0c34410d7a0a62219"
+    "ControleOnline/ui-products": "18af273899c8d0295e7b8694276b62795fef5daf"
   }
 }

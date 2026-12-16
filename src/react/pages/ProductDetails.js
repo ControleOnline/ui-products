@@ -8,6 +8,7 @@ import ProductFeedStock from '@controleonline/ui-products/src/react/components/P
 import ProductGroups from '@controleonline/ui-products/src/react/components/ProductGroups';
 import ProductPricingModal from '@controleonline/ui-products/src/react/components/ProductPricingModal';
 import ProductSalesTab from '@controleonline/ui-products/src/react/components/ProductSalesTab';
+import ProductCostsTab from '@controleonline/ui-products/src/react/components/ProductCostsTab';
 import ProductStockForm from '@controleonline/ui-products/src/react/components/ProductStockForm';
 import ProductSuppliersTab from '@controleonline/ui-products/src/react/components/ProductSuppliersTab';
 import ProductReferenceLink from '@controleonline/ui-products/src/react/components/ProductReferenceLink';
@@ -400,6 +401,23 @@ const ProductDetails = ({ route, navigation }) => {
                 {...props}
                 product={productSummary}
                 isLoading={isLoadingSummary}
+                brandColors={brandColors}
+              />
+            )}
+          </Tab.Screen>
+
+          <Tab.Screen
+            name="CustosMargem"
+            options={{
+              title: global.t?.t('products', 'cost_breakdown', 'tabTitle'),
+              tabBarVisible: Boolean(ProductId && context === 'products'),
+            }}
+          >
+            {props => (
+              <ProductCostsTab
+                {...props}
+                ProductId={ProductId}
+                product={productSummary}
                 brandColors={brandColors}
               />
             )}
