@@ -434,7 +434,7 @@ const PurchaseSuggestionsPage = () => {
                           {item.marginPct !== null && (
                             <Text style={ss.metric}>Margem <Text style={ss.metricStrong}>{fmtN(item.marginPct)}%</Text></Text>
                           )}
-                          {item.unitCost !== null && <Text style={ss.metric}>Custo {fmtMoney(item.unitCost)}</Text>}
+                          {item.unitCost !== null && <Text style={ss.metric}>Custo {fmtMoney(item.unitCost)}{item.costEstimated ? ' (est.)' : ''}</Text>}
                         </View>
                         <StockBar available={item.stock} minimum={item.minimum} />
                         <View style={styles.stockNumbers}>
