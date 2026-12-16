@@ -19,15 +19,24 @@ export const resolveProductMargin = product => {
   return Math.round(((price - cost) / price) * 1000) / 10;
 };
 
-/** level: loss (red) | low (orange, below the minimum margin) | ok (green) | none (no cost). */
+/** True when the API says the current cost is only an estimate (api-platform-products#48). */
+export const isEstimatedCost = product =>
+  product?.currentCostEstimated === true || product?.currentCostEstimated === 1 || product?.currentCostEstimated === '1';
+
+/**
+ * level: loss (red) | low (orange, below the minimum margin) | ok (green) | none (no cost).
+ * estimated: the margin uses an estimated cost; the label gets " (est.)".
+ */
 export const resolveMarginBadge = (product, minMarginPct = MIN_MARGIN_PCT) => {
   const margin = resolveProductMargin(product);
-  if (margin === null) return {level: 'none', label: 'sem custo', margin: null};
+  if (margin === null) return {level: 'none', label: 'sem custo', margin: null, estimated: false};
   const level = margin < 0 ? 'loss' : margin < minMarginPct ? 'low' : 'ok';
+  const estimated = isEstimatedCost(product);
   return {
     level,
     margin,
-    label: `${margin.toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1})}%`,
+    estimated,
+    label: `${margin.toLocaleString('pt-BR', {minimumFractionDigits: 1, maximumFractionDigits: 1})}%${estimated ? ' (est.)' : ''}`,
   };
 };
 
@@ -75,6 +84,7 @@ export const normalizeSuggestionGroups = response => {
         totalProfit: toNumber(row.total_profit) || 0,
         marginPct: toNumber(row.margin_pct),
         unitCost: toNumber(row.unit_cost),
+        costEstimated: row.cost_estimated === true,
         stock: toNumber(row.stock) || 0,
         minimum: toNumber(row.minimum) || 0,
         maximum: toNumber(row.maximum) || 0,
