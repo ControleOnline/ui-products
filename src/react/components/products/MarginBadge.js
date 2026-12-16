@@ -2,13 +2,17 @@ import React, {memo} from 'react';
 import {Text, View} from 'react-native';
 import {MARGIN_COLORS, resolveMarginBadge} from '@controleonline/ui-products/src/react/domain/autoManage';
 
-// Profit margin of the product (price × current cost), ui-products#42.
+// Profit margin of the product (price × current cost), ui-products#42; "(est.)" when the cost is estimated (#45).
 const MarginBadge = ({product, compact = false}) => {
   const badge = resolveMarginBadge(product);
   const colors = MARGIN_COLORS[badge.level];
   return (
     <View
-      accessibilityLabel={badge.margin === null ? 'Margem: sem custo' : `Margem ${badge.label}`}
+      accessibilityLabel={
+        badge.margin === null
+          ? 'Margem: sem custo'
+          : `Margem ${badge.label}${badge.estimated ? ', custo estimado' : ''}`
+      }
       style={{
         alignSelf: compact ? 'flex-end' : 'flex-start',
         backgroundColor: colors.background,
