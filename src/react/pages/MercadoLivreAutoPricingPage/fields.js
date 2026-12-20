@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState } from 'react';
 import { Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { getPath, isOverridden } from '@controleonline/ui-products/src/react/domain/mercadoLivreAutoPricing';
+import { tt } from './i18n';
 import styles from './styles';
 
 // Shared form state: draft (effective values), scope ('company' | 'product'), product override, palette,
@@ -16,7 +17,7 @@ const HelpToggle = ({ help, colors }) => {
     <>
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel="Ajuda"
+        accessibilityLabel={tt('help')}
         onPress={() => setOpen(value => !value)}
         hitSlop={8}
       >
@@ -46,18 +47,18 @@ export const FieldShell = ({ path, label, help, children }) => {
                 { color: custom ? colors.primary : colors.textSecondary, backgroundColor: colors.background },
               ]}
             >
-              {custom ? 'Personalizado' : 'Padrão da empresa'}
+              {custom ? tt('customValue') : tt('companyDefault')}
             </Text>
             {custom ? (
               <TouchableOpacity accessibilityRole="button" onPress={() => resetValue(path)}>
-                <Text style={[styles.linkText, { color: colors.primary }]}>Usar padrão</Text>
+                <Text style={[styles.linkText, { color: colors.primary }]}>{tt('useDefault')}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
         ) : null}
       </View>
       {children}
-      {error ? <Text style={[styles.fieldError, { color: colors.error }]}>{error}</Text> : null}
+      {error ? <Text style={[styles.fieldError, { color: colors.error }]}>{tt(error)}</Text> : null}
     </View>
   );
 };
@@ -74,7 +75,7 @@ export const SwitchField = ({ path, label, help }) => {
           onValueChange={next => setValue(path, next)}
           trackColor={{ true: colors.primary, false: colors.border }}
         />
-        <Text style={[styles.suffix, { color: colors.text }]}>{value ? 'Ligado' : 'Desligado'}</Text>
+        <Text style={[styles.suffix, { color: colors.text }]}>{value ? tt('on') : tt('off')}</Text>
       </View>
     </FieldShell>
   );
@@ -92,7 +93,7 @@ export const NumberField = ({ path, label, help, suffix = '%', prefix }) => {
           value={value === null || value === undefined ? '' : String(value).replace('.', ',')}
           onChangeText={text => setValue(path, text)}
           keyboardType="decimal-pad"
-          style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.white }]}
+          style={[styles.input, { borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
         />
         {suffix ? <Text style={[styles.suffix, { color: colors.textSecondary }]}>{suffix}</Text> : null}
       </View>
@@ -118,11 +119,11 @@ export const OptionsField = ({ path, label, help, options }) => {
                 styles.option,
                 {
                   borderColor: selected ? colors.primary : colors.border,
-                  backgroundColor: selected ? colors.primary : colors.white,
+                  backgroundColor: selected ? colors.primary : colors.surface,
                 },
               ]}
             >
-              <Text style={[styles.optionText, { color: selected ? colors.white : colors.text }]}>{option.label}</Text>
+              <Text style={[styles.optionText, { color: selected ? colors.onPrimary : colors.text }]}>{option.label}</Text>
             </TouchableOpacity>
           );
         })}
@@ -134,7 +135,7 @@ export const OptionsField = ({ path, label, help, options }) => {
 export const Card = ({ title, text, children, testID }) => {
   const { colors } = useAutoPricingForm();
   return (
-    <View testID={testID} style={[styles.card, { borderColor: colors.border, backgroundColor: colors.white }]}>
+    <View testID={testID} style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
       {title ? <Text accessibilityRole="header" style={[styles.cardTitle, { color: colors.text }]}>{title}</Text> : null}
       {text ? <Text style={[styles.cardText, { color: colors.textSecondary }]}>{text}</Text> : null}
       {children}

@@ -154,3 +154,19 @@ test('normalizeSettings turns typed text back into numbers', () => {
   assert.equal(invalid.minMarginPct, null);
   assert.ok(validateSettings(invalid).minMarginPct);
 });
+
+// Guard for the QA review of ui-products#57: screen texts come from translations and colors from the theme.
+test('screen files have no hardcoded hex colors, white surfaces or Portuguese literals', async () => {
+  const {readdirSync, readFileSync} = await import('node:fs');
+  const {fileURLToPath} = await import('node:url');
+  const dir = fileURLToPath(new URL('../../../react/pages/MercadoLivreAutoPricingPage/', import.meta.url));
+  for (const file of readdirSync(dir).filter(name => name.endsWith('.js'))) {
+    const code = readFileSync(dir + file, 'utf8')
+      .split('\n')
+      .filter(line => !/^\s*(\/\/|\*|\/\*)/.test(line))
+      .join('\n');
+    assert.doesNotMatch(code, /['"]#[0-9a-fA-F]{3,8}['"]/, `${file}: hex color`);
+    assert.doesNotMatch(code, /(backgroundColor|borderColor):[^,}]*colors\.white/, `${file}: white surface`);
+    assert.doesNotMatch(code, /[ãâáàçéêíóôõú]/, `${file}: Portuguese literal`);
+  }
+});

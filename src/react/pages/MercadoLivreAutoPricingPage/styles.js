@@ -1,8 +1,7 @@
 import { StyleSheet } from 'react-native';
 
-// Colors come from the theme palette (resolveThemePalette) at runtime; this sheet only holds layout on the
-// 4/8 grid of the approved prototype. The Mercado Livre yellow is used only on the ML badge.
-export const ML_BADGE = { background: '#FFE600', text: '#2D3277' };
+// Colors come from the theme palette (resolveScreenPalette) at runtime; this sheet only holds layout on the
+// 4/8 grid of the approved prototype.
 
 export default StyleSheet.create({
   safeArea: { flex: 1 },

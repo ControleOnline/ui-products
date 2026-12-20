@@ -258,7 +258,7 @@ const pct = value => {
   return number !== null && number >= 0 && number <= 100;
 };
 
-/** Field errors keyed by settings path; empty object = valid. Messages in pt-BR for the screen. */
+/** Field errors keyed by settings path (value = translation key of the message); empty object = valid. */
 export const validateSettings = settings => {
   const errors = {};
   const check = (path, ok, message) => {
@@ -266,38 +266,38 @@ export const validateSettings = settings => {
   };
   const p = settings?.promotions || {};
   const burn = settings?.fullBurn || {};
-  check('profitAbovePct', pct(settings?.profitAbovePct), 'Use um percentual entre 0 e 100.');
-  check('outsideCatalog.abovePct', pct(settings?.outsideCatalog?.abovePct), 'Use um percentual entre 0 e 100.');
-  check('minMarginPct', pct(settings?.minMarginPct), 'Use um percentual entre 0 e 100.');
-  check('promotions.targetCoveragePct', pct(p.targetCoveragePct), 'Use um percentual entre 0 e 100.');
-  check('promotions.minDiscountPct', pct(p.minDiscountPct), 'Use um percentual entre 0 e 100.');
-  check('promotions.maxDiscountPct', pct(p.maxDiscountPct), 'Use um percentual entre 0 e 100.');
-  check('promotions.raiseListPriceMaxPct', pct(p.raiseListPriceMaxPct), 'Use um percentual entre 0 e 100.');
-  check('promotions.maxSimultaneous', (toNumber(p.maxSimultaneous) || 0) >= 1, 'Informe pelo menos 1 promoção.');
-  check('promotions.renewBeforeDays', (toNumber(p.renewBeforeDays) ?? -1) >= 0, 'Informe os dias (0 ou mais).');
+  check('profitAbovePct', pct(settings?.profitAbovePct), 'errorPercent');
+  check('outsideCatalog.abovePct', pct(settings?.outsideCatalog?.abovePct), 'errorPercent');
+  check('minMarginPct', pct(settings?.minMarginPct), 'errorPercent');
+  check('promotions.targetCoveragePct', pct(p.targetCoveragePct), 'errorPercent');
+  check('promotions.minDiscountPct', pct(p.minDiscountPct), 'errorPercent');
+  check('promotions.maxDiscountPct', pct(p.maxDiscountPct), 'errorPercent');
+  check('promotions.raiseListPriceMaxPct', pct(p.raiseListPriceMaxPct), 'errorPercent');
+  check('promotions.maxSimultaneous', (toNumber(p.maxSimultaneous) || 0) >= 1, 'errorMinPromotions');
+  check('promotions.renewBeforeDays', (toNumber(p.renewBeforeDays) ?? -1) >= 0, 'errorDays');
   if (toNumber(p.minDiscountPct) > toNumber(p.maxDiscountPct)) {
-    errors['promotions.maxDiscountPct'] = 'O desconto máximo precisa ser maior ou igual ao mínimo.';
+    errors['promotions.maxDiscountPct'] = 'errorMaxDiscount';
   }
   const shown = toNumber(p.displayedDiscountPct);
   check(
     'promotions.displayedDiscountPct',
     shown !== null && shown >= toNumber(p.minDiscountPct) && shown <= toNumber(p.maxDiscountPct),
-    'O desconto exibido precisa ficar entre o mínimo e o máximo.',
+    'errorDisplayedDiscount',
   );
-  check('fullBurn.ceilingBelowCostPct', pct(burn.ceilingBelowCostPct), 'Use um percentual entre 0 e 100.');
-  check('fullBurn.dailyStepPct', pct(burn.dailyStepPct), 'Use um percentual entre 0 e 100.');
+  check('fullBurn.ceilingBelowCostPct', pct(burn.ceilingBelowCostPct), 'errorPercent');
+  check('fullBurn.dailyStepPct', pct(burn.dailyStepPct), 'errorPercent');
   let previous = -1;
   FULL_BANDS.forEach(band => {
     const value = toNumber(burn.bands?.[band]?.discountPct);
     const path = `fullBurn.bands.${band}.discountPct`;
-    check(path, pct(value), 'Use um percentual entre 0 e 100.');
-    if (!errors[path] && value < previous) errors[path] = 'O desconto acumulado não pode ser menor que o da faixa anterior.';
+    check(path, pct(value), 'errorPercent');
+    if (!errors[path] && value < previous) errors[path] = 'errorBandOrder';
     previous = value ?? previous;
   });
   ['band2', 'band3'].forEach(band => {
-    check(`ads.bands.${band}.dailyBudget`, (toNumber(settings?.ads?.bands?.[band]?.dailyBudget) ?? -1) >= 0, 'Informe um valor (0 ou mais).');
+    check(`ads.bands.${band}.dailyBudget`, (toNumber(settings?.ads?.bands?.[band]?.dailyBudget) ?? -1) >= 0, 'errorAmount');
   });
-  check('ads.monthlyCap', (toNumber(settings?.ads?.monthlyCap) ?? -1) >= 0, 'Informe um valor (0 ou mais).');
+  check('ads.monthlyCap', (toNumber(settings?.ads?.monthlyCap) ?? -1) >= 0, 'errorAmount');
   return errors;
 };
 

@@ -2,39 +2,31 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { formatMoney, formatPct } from '@controleonline/ui-products/src/react/domain/productCostBreakdown';
 import { Card, Grid, Notice, NumberField, OptionsField, SwitchField, useAutoPricingForm } from './fields';
+import { tt } from './i18n';
 import styles from './styles';
 
-const STRATEGY_OPTIONS = [
-  { value: 'win', label: 'Ganhar' },
-  { value: 'match', label: 'Empatar' },
-  { value: 'profit', label: 'Otimizar lucro' },
+const strategyOptions = () => [
+  { value: 'win', label: tt('strategyWin') },
+  { value: 'match', label: tt('strategyMatch') },
+  { value: 'profit', label: tt('strategyProfit') },
 ];
 
 export const PricingSection = () => {
   const { draft } = useAutoPricingForm();
   return (
     <>
-      <Card
-        testID="section-pricing"
-        title="Preço automático"
-        text="Nada de preço fixo: o preço automático trabalha sempre acima do preço mínimo."
-      >
-        <SwitchField path="enabled" label="Preço automático" help="Quando desligado, o sistema não altera o preço deste escopo." />
-        <OptionsField
-          path="strategy"
-          label="Estratégia no catálogo"
-          options={STRATEGY_OPTIONS}
-          help="Ganhar: busca o preço para ganhar do Mercado Livre. Empatar: iguala o melhor concorrente. Otimizar lucro: fica mais caro que o catálogo e ignora a disputa."
-        />
+      <Card testID="section-pricing" title={tt('sectionPricing')} text={tt('pricingIntro')}>
+        <SwitchField path="enabled" label={tt('enabled')} help={tt('enabledHelp')} />
+        <OptionsField path="strategy" label={tt('strategy')} options={strategyOptions()} help={tt('strategyHelp')} />
         {draft.strategy === 'profit' ? (
-          <NumberField path="profitAbovePct" label="Quanto acima do catálogo" help="Percentual acima do preço do catálogo." />
+          <NumberField path="profitAbovePct" label={tt('profitAbovePct')} help={tt('profitAbovePctHelp')} />
         ) : null}
       </Card>
-      <Card title="Fora do catálogo" text="Configuração separada: manter o preço mais alto, sem baixar.">
+      <Card title={tt('outsideCatalogTitle')} text={tt('outsideCatalogIntro')}>
         <Grid>
-          <SwitchField path="outsideCatalog.enabled" label="Preço automático fora do catálogo" />
-          <NumberField path="outsideCatalog.abovePct" label="Acima da referência de mercado" />
-          <SwitchField path="outsideCatalog.neverLower" label="Nunca baixar fora do catálogo" />
+          <SwitchField path="outsideCatalog.enabled" label={tt('outsideCatalogEnabled')} />
+          <NumberField path="outsideCatalog.abovePct" label={tt('outsideCatalogAbovePct')} />
+          <SwitchField path="outsideCatalog.neverLower" label={tt('outsideCatalogNeverLower')} />
         </Grid>
       </Card>
     </>
@@ -65,85 +57,67 @@ export const CostSection = () => {
   const composition = insights?.composition;
   const max = Math.max(composition?.total || 0, insights?.minimumPrice || 0, insights?.currentPrice || 0);
   return (
-    <Card
-      testID="section-cost"
-      title="Custo e preço mínimo"
-      text="Custo total = fornecedor + impostos + todas as taxas + frete + embalagem. Ele vale para margem, piso, preço mínimo e teto da queima Full."
-    >
-      <NumberField path="minMarginPct" label="Margem mínima sobre o custo total" help="Preço mínimo = custo total + margem mínima." />
+    <Card testID="section-cost" title={tt('sectionCost')} text={tt('costIntro')}>
+      <NumberField path="minMarginPct" label={tt('minMarginPct')} help={tt('minMarginPctHelp')} />
       {scope === 'product' && composition ? (
         <>
           <View>
-            <CompositionRow label="Fornecedor" value={composition.supplier} colors={colors} />
-            <CompositionRow label="Impostos" value={composition.taxes} colors={colors} />
-            <CompositionRow label="Taxas do Mercado Livre" value={composition.fees} colors={colors} />
-            <CompositionRow label="Frete" value={composition.shipping} colors={colors} />
-            <CompositionRow label="Embalagem" value={composition.packaging} colors={colors} />
-            <CompositionRow label="Custo total" value={composition.total} colors={colors} strong />
+            <CompositionRow label={tt('costSupplier')} value={composition.supplier} colors={colors} />
+            <CompositionRow label={tt('costTaxes')} value={composition.taxes} colors={colors} />
+            <CompositionRow label={tt('costFees')} value={composition.fees} colors={colors} />
+            <CompositionRow label={tt('costShipping')} value={composition.shipping} colors={colors} />
+            <CompositionRow label={tt('costPackaging')} value={composition.packaging} colors={colors} />
+            <CompositionRow label={tt('totalCost')} value={composition.total} colors={colors} strong />
           </View>
           {composition.proven ? null : (
-            <Notice
-              tone="warning"
-              title="Custo estimado"
-              text="Sem custo total comprovado, o custo estimado não libera preço abaixo do piso conhecido."
-            />
+            <Notice tone="warning" title={tt('costEstimatedTitle')} text={tt('costEstimatedText')} />
           )}
-          <PriceBar label="Custo total" value={composition.total} max={max} color={colors.textSecondary} colors={colors} />
-          <PriceBar label="Preço mínimo" value={insights.minimumPrice} max={max} color={colors.warning} colors={colors} />
-          <PriceBar label="Preço atual de venda" value={insights.currentPrice} max={max} color={colors.primary} colors={colors} />
+          <PriceBar label={tt('totalCost')} value={composition.total} max={max} color={colors.textSecondary} colors={colors} />
+          <PriceBar label={tt('minimumPrice')} value={insights.minimumPrice} max={max} color={colors.warning} colors={colors} />
+          <PriceBar label={tt('currentPrice')} value={insights.currentPrice} max={max} color={colors.primary} colors={colors} />
         </>
       ) : null}
-      {scope === 'product' && !composition ? (
-        <Notice tone="info" text="A composição do custo aparece quando o produto tiver anúncio e custos calculados." />
-      ) : null}
+      {scope === 'product' && !composition ? <Notice tone="info" text={tt('costUnavailable')} /> : null}
     </Card>
   );
 };
 
 const COMPETITION_STATUS = {
-  winning: { tone: 'success', label: 'Ganhando' },
-  competing: { tone: 'warning', label: 'Perdendo para concorrência' },
-  sharing_first_place: { tone: 'info', label: 'Empatado em primeiro lugar' },
+  winning: { tone: 'success', label: 'competitionWinning' },
+  competing: { tone: 'warning', label: 'competitionLosing' },
+  sharing_first_place: { tone: 'info', label: 'competitionSharing' },
 };
 
 export const CompetitionSection = () => {
   const { scope, insights, draft, colors } = useAutoPricingForm();
   const competition = insights?.listing?.price_to_win || null;
   const status = COMPETITION_STATUS[competition?.status];
+  const belowMinimum =
+    insights?.minimumPrice && Number(competition?.price_to_win) < insights.minimumPrice;
   return (
-    <Card
-      testID="section-competition"
-      title="Concorrência"
-      text="Aviso Perdendo para concorrência com o preço para ganhar informado pelo Mercado Livre."
-    >
+    <Card testID="section-competition" title={tt('sectionCompetition')} text={tt('competitionIntro')}>
       <Grid>
-        <SwitchField path="competition.alertEnabled" label="Mostrar aviso Perdendo para concorrência" />
-        <SwitchField
-          path="competition.autoAdjust"
-          label="Ajustar automaticamente"
-          help="O ajuste automático só acontece na estratégia Ganhar e nunca abaixo do preço mínimo."
-        />
+        <SwitchField path="competition.alertEnabled" label={tt('competitionAlert')} />
+        <SwitchField path="competition.autoAdjust" label={tt('competitionAutoAdjust')} help={tt('competitionAutoAdjustHelp')} />
       </Grid>
       {draft.competition?.autoAdjust && draft.strategy !== 'win' ? (
-        <Notice tone="info" text="O ajuste automático só vale com a estratégia Ganhar. Com a estratégia atual, o aviso aparece sem alterar o preço." />
+        <Notice tone="info" text={tt('competitionOnlyWin')} />
       ) : null}
       {scope === 'product' ? (
         status ? (
           <Notice
             tone={status.tone}
-            title={status.label}
-            text={`Preço para ganhar: ${formatMoney(competition.price_to_win)}${
-              insights?.minimumPrice && Number(competition.price_to_win) < insights.minimumPrice
-                ? ' · abaixo do preço mínimo, o sistema não acompanha.'
-                : ''
-            }`}
+            title={tt(status.label)}
+            text={`${tt('priceToWin')}: ${formatMoney(competition.price_to_win)}${belowMinimum ? ` · ${tt('priceToWinBelowMinimum')}` : ''}`}
           />
         ) : (
-          <Notice tone="info" text="Ainda sem leitura do Perdendo para concorrência para este anúncio." />
+          <Notice tone="info" text={tt('competitionNoData')} />
         )
       ) : null}
       {scope === 'product' && insights?.composition ? (
-        <Text style={[styles.cardText, { color: colors.textSecondary }]}>{`Margem atual: ${formatPct(insights.listing?.margin_pct)}`}</Text>
+        <Text style={[styles.cardText, { color: colors.textSecondary }]}>
+          {`${tt('currentMargin')}: ${formatPct(insights.listing?.margin_pct)}`}
+        </Text>
       ) : null}
     </Card>
   );

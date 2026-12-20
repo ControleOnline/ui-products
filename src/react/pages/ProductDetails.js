@@ -319,8 +319,10 @@ const ProductDetails = ({ route, navigation }) => {
                       onPress={() => navigation.navigate('MercadoLivreAutoPricingPage', { ProductId })}
                       activeOpacity={0.75}
                     >
-                      <Text style={styles.summaryMetricLabel}>Mercado Livre</Text>
-                      <Text style={[styles.summaryMetricValue, { color: brandColors.primary }]}>Preço automático</Text>
+                      <Text style={styles.summaryMetricLabel}>{global.t?.t('products', 'auto_pricing', 'mercadoLivre')}</Text>
+                      <Text style={[styles.summaryMetricValue, { color: brandColors.primary }]}>
+                        {global.t?.t('products', 'auto_pricing', 'title')}
+                      </Text>
                     </TouchableOpacity>
                   ) : null}
                 </View>
