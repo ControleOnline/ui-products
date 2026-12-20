@@ -1,0 +1,156 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  AUTO_PRICING_CONFIG_KEY,
+  AUTO_PRICING_DEFAULTS,
+  AUTO_PRICING_OVERRIDES_KEY,
+  buildCostComposition,
+  buildOverridesMap,
+  computeBurnFloor,
+  computeBurnTarget,
+  computeMinimumPrice,
+  computePromotionExample,
+  countChanges,
+  isOverridden,
+  normalizeSettings,
+  resolveCompanySettings,
+  resolveEffectiveSettings,
+  resolveFullBand,
+  resolveProductOverride,
+  setPath,
+  unsetPath,
+  validateSettings,
+} from '../../../react/domain/mercadoLivreAutoPricing.js';
+
+test('defaults follow the 20/12 emergency rules', () => {
+  const settings = resolveCompanySettings({});
+  assert.equal(settings.enabled, true);
+  assert.equal(settings.strategy, 'match');
+  assert.equal(settings.ads.enabled, false);
+  assert.equal(settings.ads.startBand, 'band2');
+  assert.equal(settings.fullBurn.ceilingBelowCostPct, 5);
+  assert.deepEqual(
+    ['band1', 'band2', 'band3'].map(band => settings.fullBurn.bands[band].discountPct),
+    [5, 10, 15],
+  );
+  assert.equal(settings.fullBurn.bands.band3.daily, true);
+  assert.equal(settings.promotions.targetCoveragePct, 100);
+  assert.equal(settings.promotions.preferExisting, true);
+  assert.deepEqual(validateSettings(settings), {});
+});
+
+test('company config JSON overrides defaults and ignores unknown keys', () => {
+  const settings = resolveCompanySettings({
+    [AUTO_PRICING_CONFIG_KEY]: JSON.stringify({strategy: 'win', fullBurn: {ceilingBelowCostPct: 3}, junk: 1}),
+  });
+  assert.equal(settings.strategy, 'win');
+  assert.equal(settings.fullBurn.ceilingBelowCostPct, 3);
+  assert.equal(settings.fullBurn.bands.band1.discountPct, 5);
+  assert.equal(settings.junk, undefined);
+});
+
+test('product inherits company values and keeps only its own overrides', () => {
+  const configs = {
+    [AUTO_PRICING_CONFIG_KEY]: {strategy: 'match'},
+    [AUTO_PRICING_OVERRIDES_KEY]: JSON.stringify({12: {strategy: 'profit'}}),
+  };
+  const company = resolveCompanySettings(configs);
+  const override = resolveProductOverride(configs, 12);
+  const effective = resolveEffectiveSettings(company, override);
+  assert.equal(effective.strategy, 'profit');
+  assert.equal(effective.enabled, true);
+  assert.equal(isOverridden(override, 'strategy'), true);
+  assert.equal(isOverridden(override, 'enabled'), false);
+
+  const withBand = setPath(override, 'fullBurn.bands.band2.discountPct', 12);
+  assert.equal(resolveEffectiveSettings(company, withBand).fullBurn.bands.band2.discountPct, 12);
+  const back = unsetPath(withBand, 'fullBurn.bands.band2.discountPct');
+  assert.deepEqual(back, {strategy: 'profit'});
+
+  assert.deepEqual(buildOverridesMap(configs, 12, {}), {});
+  assert.deepEqual(buildOverridesMap(configs, 7, {enabled: false}), {12: {strategy: 'profit'}, 7: {enabled: false}});
+});
+
+test('countChanges counts changed fields', () => {
+  const saved = resolveCompanySettings({});
+  const draft = setPath(setPath(saved, 'strategy', 'win'), 'ads.enabled', true);
+  assert.equal(countChanges(saved, saved), 0);
+  assert.equal(countChanges(saved, draft), 2);
+});
+
+test('cost composition sums supplier, taxes, fees, shipping and packaging', () => {
+  const listing = {
+    lines: [
+      {key: 'commission', amount: 12},
+      {key: 'fixed_fee', amount: 6.5},
+      {key: 'shipping', amount: 20},
+      {key: 'packaging', amount: 1.5},
+      {key: 'product_cost', amount: 50},
+      {key: 'tax', amount: 10},
+    ],
+    total_costs: 100,
+    cost_estimated: false,
+    complete: true,
+  };
+  assert.deepEqual(buildCostComposition(listing), {
+    supplier: 50, taxes: 10, fees: 18.5, shipping: 20, packaging: 1.5, total: 100, proven: true,
+  });
+  assert.equal(buildCostComposition({...listing, cost_estimated: true}).proven, false);
+  assert.equal(buildCostComposition({lines: [{key: 'shipping', amount: null}]}).proven, false);
+  assert.equal(buildCostComposition({}), null);
+});
+
+test('burn floor is total cost -5% only with proven cost', () => {
+  const minimumPrice = computeMinimumPrice(100, 0);
+  assert.equal(minimumPrice, 100);
+  assert.equal(computeBurnFloor({totalCost: 100, costProven: true, ceilingBelowCostPct: 5, minimumPrice}), 95);
+  assert.equal(computeBurnFloor({totalCost: 100, costProven: false, ceilingBelowCostPct: 5, minimumPrice}), 100);
+  assert.equal(computeMinimumPrice(null, 10), null);
+});
+
+test('Full band comes from the proven age; no age means no band', () => {
+  const {fullBurn} = AUTO_PRICING_DEFAULTS;
+  assert.equal(resolveFullBand(fullBurn, {}), null);
+  assert.equal(resolveFullBand(fullBurn, {ageDays: 10}).key, 'band1');
+  assert.equal(resolveFullBand(fullBurn, {ageDays: 75}).key, 'band2');
+  assert.equal(resolveFullBand(fullBurn, {ageDays: 150}).key, 'band3');
+  assert.equal(resolveFullBand(fullBurn, {ageDays: 400}).key, 'band3');
+  const now = new Date('2026-12-20T12:00:00Z');
+  assert.equal(resolveFullBand(fullBurn, {entryDate: '2026-09-01', now}).key, 'band2');
+});
+
+test('burn target never goes below the floor', () => {
+  const band = {discountPct: 15};
+  assert.equal(computeBurnTarget({referencePrice: 200, band, floor: 95}), 170);
+  assert.equal(computeBurnTarget({referencePrice: 100, band, floor: 95}), 95);
+  assert.equal(computeBurnTarget({referencePrice: 100, band: null, floor: 95}), null);
+});
+
+test('promotion example raises the list price so list - discount = target', () => {
+  assert.deepEqual(
+    computePromotionExample({targetPrice: 90, currentPrice: 100, displayedDiscountPct: 10, raiseListPrice: true, raiseListPriceMaxPct: 15}),
+    {listPrice: 100, discountPct: 10, finalPrice: 90},
+  );
+  const capped = computePromotionExample({targetPrice: 100, currentPrice: 100, displayedDiscountPct: 30, raiseListPrice: true, raiseListPriceMaxPct: 10});
+  assert.equal(capped.listPrice, 110);
+  assert.equal(capped.finalPrice, 100);
+  assert.equal(capped.discountPct, 9.1);
+});
+
+test('validation catches inconsistent discounts and bands', () => {
+  const settings = resolveCompanySettings({});
+  const bad = setPath(setPath(settings, 'promotions.minDiscountPct', 40), 'fullBurn.bands.band3.discountPct', 2);
+  const errors = validateSettings(bad);
+  assert.ok(errors['promotions.maxDiscountPct']);
+  assert.ok(errors['promotions.displayedDiscountPct']);
+  assert.ok(errors['fullBurn.bands.band3.discountPct']);
+});
+
+test('normalizeSettings turns typed text back into numbers', () => {
+  const normalized = normalizeSettings({minMarginPct: '7,5', promotions: {maxSimultaneous: '3'}, strategy: 'win'});
+  assert.deepEqual(normalized, {minMarginPct: 7.5, promotions: {maxSimultaneous: 3}, strategy: 'win'});
+  const invalid = normalizeSettings({...resolveCompanySettings({}), minMarginPct: 'abc'});
+  assert.equal(invalid.minMarginPct, null);
+  assert.ok(validateSettings(invalid).minMarginPct);
+});
