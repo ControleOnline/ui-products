@@ -11,18 +11,19 @@ import { AdsSection, FullBurnSection, MovementsSection, PromotionsSection } from
 import ProductSummary from './ProductSummary';
 import useAutoPricingSettings from './useAutoPricingSettings';
 import useProductPricingInsights from './useProductPricingInsights';
-import styles, { ML_BADGE } from './styles';
+import { resolveScreenPalette, tt } from './i18n';
+import styles from './styles';
 
 // "Preço automático" screen for Mercado Livre (ui-products#57): company defaults and per product overrides
 // (inherit field by field). Desktop shows a side menu; mobile shows scrollable tabs.
 const SECTIONS = [
-  { key: 'pricing', label: 'Preço automático', Component: PricingSection },
-  { key: 'cost', label: 'Custo e preço mínimo', Component: CostSection },
-  { key: 'promotions', label: 'Promoções', Component: PromotionsSection },
-  { key: 'fullBurn', label: 'Queima Full', Component: FullBurnSection },
-  { key: 'ads', label: 'Mercado Livre Ads', Component: AdsSection },
-  { key: 'competition', label: 'Concorrência', Component: CompetitionSection },
-  { key: 'movements', label: 'Movimentos', Component: MovementsSection, productOnly: true },
+  { key: 'pricing', label: 'sectionPricing', Component: PricingSection },
+  { key: 'cost', label: 'sectionCost', Component: CostSection },
+  { key: 'promotions', label: 'sectionPromotions', Component: PromotionsSection },
+  { key: 'fullBurn', label: 'sectionFullBurn', Component: FullBurnSection },
+  { key: 'ads', label: 'sectionAds', Component: AdsSection },
+  { key: 'competition', label: 'sectionCompetition', Component: CompetitionSection },
+  { key: 'movements', label: 'sectionMovements', Component: MovementsSection, productOnly: true },
 ];
 
 const normalizeId = value => String(value || '').replace(/\D+/g, '') || null;
@@ -49,7 +50,7 @@ const SectionNav = ({ sections, active, onSelect, wide, colors }) => (
             { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary : 'transparent' },
           ]}
         >
-          <Text style={[styles.navText, { color: selected ? colors.white : colors.text }]}>{section.label}</Text>
+          <Text style={[styles.navText, { color: selected ? colors.onPrimary : colors.text }]}>{tt(section.label)}</Text>
         </TouchableOpacity>
       );
     })}
@@ -59,8 +60,8 @@ const SectionNav = ({ sections, active, onSelect, wide, colors }) => (
 const ScopeSwitch = ({ scope, onChange, colors }) => (
   <View style={[styles.segment, { borderColor: colors.border }]} accessibilityRole="tablist">
     {[
-      { key: 'company', label: 'Padrão da empresa' },
-      { key: 'product', label: 'Por produto' },
+      { key: 'company', label: tt('scopeCompany') },
+      { key: 'product', label: tt('scopeProduct') },
     ].map(item => {
       const selected = item.key === scope;
       return (
@@ -69,9 +70,9 @@ const ScopeSwitch = ({ scope, onChange, colors }) => (
           accessibilityRole="tab"
           accessibilityState={{ selected }}
           onPress={() => onChange(item.key)}
-          style={[styles.segmentItem, { backgroundColor: selected ? colors.primary : colors.white }]}
+          style={[styles.segmentItem, { backgroundColor: selected ? colors.primary : colors.surface }]}
         >
-          <Text style={[styles.segmentText, { color: selected ? colors.white : colors.text }]}>{item.label}</Text>
+          <Text style={[styles.segmentText, { color: selected ? colors.onPrimary : colors.text }]}>{item.label}</Text>
         </TouchableOpacity>
       );
     })}
@@ -79,17 +80,17 @@ const ScopeSwitch = ({ scope, onChange, colors }) => (
 );
 
 const SaveBar = ({ changes, saving, saveError, hasErrors, onDiscard, onSave, colors }) => (
-  <View testID="save-bar" style={[styles.saveBar, { backgroundColor: colors.text }]}>
-    <Text style={[styles.saveBarText, { color: colors.white }]}>
+  <View testID="save-bar" style={[styles.saveBar, { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }]}>
+    <Text style={[styles.saveBarText, { color: saveError || hasErrors ? colors.error : colors.text }]}>
       {saveError
-        ? `Não foi possível salvar. Suas alterações foram mantidas. ${saveError}`
+        ? `${tt('saveError')} ${saveError}`
         : hasErrors
-          ? 'Corrija os campos destacados para salvar.'
-          : `${changes} ${changes === 1 ? 'alteração não salva' : 'alterações não salvas'}`}
+          ? tt('fixErrors')
+          : `${changes} ${changes === 1 ? tt('unsavedOne') : tt('unsavedMany')}`}
     </Text>
     <View style={styles.saveBarActions}>
-      <TouchableOpacity accessibilityRole="button" onPress={onDiscard} disabled={saving} style={[styles.button, { borderWidth: 1, borderColor: colors.white }]}>
-        <Text style={[styles.buttonText, { color: colors.white }]}>Descartar</Text>
+      <TouchableOpacity accessibilityRole="button" onPress={onDiscard} disabled={saving} style={[styles.button, { borderWidth: 1, borderColor: colors.border }]}>
+        <Text style={[styles.buttonText, { color: colors.text }]}>{tt('discard')}</Text>
       </TouchableOpacity>
       <TouchableOpacity
         accessibilityRole="button"
@@ -97,7 +98,7 @@ const SaveBar = ({ changes, saving, saveError, hasErrors, onDiscard, onSave, col
         disabled={saving || hasErrors}
         style={[styles.button, { backgroundColor: colors.primary, opacity: saving || hasErrors ? 0.6 : 1 }]}
       >
-        <Text style={[styles.buttonText, { color: colors.white }]}>{saving ? 'Salvando...' : 'Salvar'}</Text>
+        <Text style={[styles.buttonText, { color: colors.onPrimary }]}>{saving ? tt('saving') : tt('save')}</Text>
       </TouchableOpacity>
     </View>
   </View>
@@ -109,7 +110,10 @@ export default function MercadoLivreAutoPricingPage({ route, navigation }) {
   const { width } = useWindowDimensions();
   const wide = width >= 960;
   const themeStore = useStore('theme');
-  const colors = useMemo(() => resolveThemePalette(themeStore?.getters?.theme), [themeStore?.getters?.theme]);
+  const colors = useMemo(
+    () => resolveScreenPalette(resolveThemePalette(themeStore?.getters?.theme)),
+    [themeStore?.getters?.theme],
+  );
 
   const [scope, setScope] = useState(productId ? 'product' : 'company');
   const [active, setActive] = useState('pricing');
@@ -121,7 +125,7 @@ export default function MercadoLivreAutoPricingPage({ route, navigation }) {
   const hasErrors = Object.keys(settings.errors).length > 0;
 
   const handleSave = useCallback(async () => {
-    if (await settings.save()) showSuccess?.('Configuração salva.');
+    if (await settings.save()) showSuccess?.(tt('saved'));
   }, [settings, showSuccess]);
 
   const handleScope = useCallback(
@@ -143,7 +147,7 @@ export default function MercadoLivreAutoPricingPage({ route, navigation }) {
       return (
         <View style={styles.centered}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={[styles.cardText, { color: colors.textSecondary }]}>Carregando configuração...</Text>
+          <Text style={[styles.cardText, { color: colors.textSecondary }]}>{tt('loading')}</Text>
         </View>
       );
     }
@@ -151,11 +155,11 @@ export default function MercadoLivreAutoPricingPage({ route, navigation }) {
       return (
         <View style={styles.centered}>
           <Text style={[styles.cardText, { color: colors.error }]}>
-            {settings.status === 'no-company' ? 'Selecione uma empresa.' : 'Não foi possível carregar a configuração.'}
+            {settings.status === 'no-company' ? tt('selectCompany') : tt('loadError')}
           </Text>
           {settings.status === 'error' ? (
             <TouchableOpacity accessibilityRole="button" onPress={settings.reload} style={[styles.button, { borderWidth: 1, borderColor: colors.border }]}>
-              <Text style={[styles.buttonText, { color: colors.text }]}>Tentar de novo</Text>
+              <Text style={[styles.buttonText, { color: colors.text }]}>{tt('retry')}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -167,7 +171,7 @@ export default function MercadoLivreAutoPricingPage({ route, navigation }) {
         <SectionNav sections={sections} active={current.key} onSelect={setActive} wide={wide} colors={colors} />
         <ScrollView style={styles.content} contentContainerStyle={[styles.contentBody, wide && { paddingHorizontal: 0 }]}>
           {scope === 'company' ? (
-            <Notice tone="info" text="Estes valores valem para todos os produtos que não tiverem configuração própria." />
+            <Notice tone="info" text={tt('companyScopeNote')} />
           ) : null}
           <Section />
         </ScrollView>
@@ -181,9 +185,9 @@ export default function MercadoLivreAutoPricingPage({ route, navigation }) {
         <View style={styles.page} testID="ml-auto-pricing-page">
           <View style={styles.header}>
             <View style={styles.headerRow}>
-              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Preço automático</Text>
-              <View style={[styles.badge, { backgroundColor: ML_BADGE.background }]}>
-                <Text style={[styles.badgeText, { color: ML_BADGE.text }]}>Mercado Livre</Text>
+              <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{tt('title')}</Text>
+              <View style={[styles.badge, { backgroundColor: colors.badge }]}>
+                <Text style={[styles.badgeText, { color: colors.onBadge }]}>{tt('mercadoLivre')}</Text>
               </View>
             </View>
             {productId ? <ScopeSwitch scope={scope} onChange={handleScope} colors={colors} /> : null}

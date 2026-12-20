@@ -108,7 +108,7 @@ export default function useAutoPricingSettings({ scope, productId }) {
       return true;
     } catch (error) {
       // Keep every pending change so the user can retry.
-      setSaveError(error?.message || 'Não foi possível salvar.');
+      setSaveError(error?.message || '');
       return false;
     } finally {
       setSaving(false);

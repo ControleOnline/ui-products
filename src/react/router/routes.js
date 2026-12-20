@@ -240,13 +240,13 @@ const ordersRoutes = [
         ProductId: normalizeNumericParam,
       },
     },
-    options: {
+    options: () => ({
       headerShown: true,
       headerBackVisible: true,
-      title: 'Preço automático',
+      title: global.t?.t('products', 'auto_pricing', 'title'),
       showCompanyFilter: true,
       companyFilterMode: 'icon',
-    },
+    }),
     initialParams: { store: 'products' },
   },
 ];
