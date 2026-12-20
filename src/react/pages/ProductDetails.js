@@ -310,6 +310,19 @@ const ProductDetails = ({ route, navigation }) => {
                       {isLoadingCost ? 'Calculando...' : formatCurrency(costPrice)}
                     </Text>
                   </View>
+                  {context === 'products' ? (
+                    // Entry to the Mercado Livre automatic pricing settings of this product (ui-products#57).
+                    <TouchableOpacity
+                      testID="open-ml-auto-pricing"
+                      accessibilityRole="button"
+                      style={styles.summaryMetricCard}
+                      onPress={() => navigation.navigate('MercadoLivreAutoPricingPage', { ProductId })}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={styles.summaryMetricLabel}>Mercado Livre</Text>
+                      <Text style={[styles.summaryMetricValue, { color: brandColors.primary }]}>Preço automático</Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
               </View>
             </>
