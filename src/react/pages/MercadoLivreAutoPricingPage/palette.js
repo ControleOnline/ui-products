@@ -11,8 +11,37 @@ export const pickColor = (...values) => values.find(isUsableColor);
 const sameColor = (a, b) =>
   isUsableColor(a) && isUsableColor(b) && a.trim().toLowerCase() === b.trim().toLowerCase();
 
-// Parses `#rgb`, `#rrggbb` (alpha ignored) and `rgb()/rgba()` into [r, g, b]; anything else returns null.
-export const parseColor = value => {
+// On web the theme store hands out CSS variables (`var(--co-theme-primary)`) instead of literal colors, with
+// the values set on :root. Contrast needs the literal value, so variables are read from the document.
+const readDocumentVariable = name => {
+  const root = globalThis.document?.documentElement;
+  if (!root || typeof globalThis.getComputedStyle !== 'function') return '';
+  return globalThis.getComputedStyle(root).getPropertyValue(name).trim();
+};
+
+let readVariable = readDocumentVariable;
+
+// Test hook: swap the CSS variable lookup (no DOM under node --test). Pass nothing to restore the default.
+export const setCssVariableReader = reader => {
+  readVariable = typeof reader === 'function' ? reader : readDocumentVariable;
+};
+
+const MAX_VARIABLE_DEPTH = 5;
+
+// Resolves `var(--name)` / `var(--name, fallback)` (nested up to MAX_VARIABLE_DEPTH) to a literal color.
+export const resolveCssColor = (value, depth = 0) => {
+  if (!isUsableColor(value)) return value;
+  const variable = value.trim().match(/^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/);
+  if (!variable || depth >= MAX_VARIABLE_DEPTH) return value;
+  const resolved = readVariable(variable[1]);
+  const next = isUsableColor(resolved) ? resolved : variable[2];
+  return next ? resolveCssColor(next, depth + 1) : value;
+};
+
+// Parses `#rgb`, `#rrggbb` (alpha ignored), `rgb()/rgba()` and CSS variables holding those into [r, g, b];
+// anything else returns null.
+export const parseColor = input => {
+  const value = resolveCssColor(input);
   if (!isUsableColor(value)) return null;
   const color = value.trim();
   const hex = color.match(/^#([0-9a-f]{3,8})$/i);

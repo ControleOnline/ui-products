@@ -148,10 +148,10 @@ export default function MercadoLivreAutoPricingPage({ route, navigation }) {
   const themeStore = useStore('theme');
   const { colors: themeColors } = themeStore?.getters || {};
   const { currentCompany } = useStore('people')?.getters || {};
-  const colors = useMemo(() => {
-    const mergedThemeColors = { ...themeColors, ...(currentCompany?.theme?.colors || {}) };
-    return resolveScreenPalette(mergedThemeColors, resolveThemePalette(mergedThemeColors, baseColors));
-  }, [themeColors, currentCompany?.id, currentCompany?.theme?.colors]);
+  // Not memoized: on web the theme colors are CSS variables resolved from :root for contrast, so every render
+  // re-reads them (a memo computed before the variables are set would keep the unreadable fallback).
+  const mergedThemeColors = { ...themeColors, ...(currentCompany?.theme?.colors || {}) };
+  const colors = resolveScreenPalette(mergedThemeColors, resolveThemePalette(mergedThemeColors, baseColors));
 
   const [scope, setScope] = useState(productId ? 'product' : 'company');
   const [active, setActive] = useState('pricing');
