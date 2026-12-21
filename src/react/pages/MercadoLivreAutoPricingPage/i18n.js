@@ -14,14 +14,8 @@ export const useTranslationsRefresh = () => {
 };
 
 /**
- * Theme palette with the semantic tokens used by the screen. Surfaces and text on primary come from the
- * theme (`surface`, `onPrimary`); the Mercado Livre badge uses the theme `mercadoLivre` token when the
- * company theme defines it, otherwise the `warning` token.
+ * Theme palette with the semantic tokens used by the screen, resolved in `./palette` (pure, so the domain
+ * tests cover it without a renderer): `transparent` tokens count as missing, surfaces fall back to the card
+ * tokens and the Mercado Livre badge to the theme `warning` token.
  */
-export const resolveScreenPalette = colors => ({
-  ...colors,
-  surface: colors.surface || colors.background,
-  onPrimary: colors.onPrimary || colors.white,
-  badge: colors.mercadoLivre || colors.warning,
-  onBadge: colors.onMercadoLivre || colors.text,
-});
+export { resolveScreenPalette } from './palette';

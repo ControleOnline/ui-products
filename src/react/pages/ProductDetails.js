@@ -3,6 +3,7 @@ import { useWindowDimensions, View, Text, Image, TouchableOpacity } from 'react-
 import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
 import { useStore } from '@store';
 import { resolveThemePalette } from '@controleonline/ui-layout/src/styles/branding';
+import { colors as baseColors } from '@controleonline/ui-layout/src/styles/colors';
 import ProductForm from '@controleonline/ui-products/src/react/components/ProductForm';
 import ProductFeedStock from '@controleonline/ui-products/src/react/components/ProductFeedStock';
 import ProductGroups from '@controleonline/ui-products/src/react/components/ProductGroups';
@@ -24,7 +25,7 @@ import { resolveProductCoverUrl } from '@controleonline/ui-products/src/react/do
 import { PRODUCT_EVENTS } from '@controleonline/ui-products/src/react/domain/productEvents';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import styles from './ProductDetails.styles';
-import { useTranslationsRefresh } from './MercadoLivreAutoPricingPage/i18n';
+import { resolveScreenPalette, useTranslationsRefresh } from './MercadoLivreAutoPricingPage/i18n';
 
 const Tab = createMaterialTopTabNavigator();
 
@@ -87,10 +88,12 @@ const ProductDetails = ({ route, navigation }) => {
   const [pricingModalVisible, setPricingModalVisible] = useState(false);
 
   const themeStore = useStore('theme');
-  const brandColors = useMemo(
-    () => resolveThemePalette(themeStore?.getters?.theme),
-    [themeStore?.getters?.theme],
-  );
+  const { colors: themeColors } = themeStore?.getters || {};
+  const { currentCompany } = useStore('people')?.getters || {};
+  const brandColors = useMemo(() => {
+    const mergedThemeColors = { ...themeColors, ...(currentCompany?.theme?.colors || {}) };
+    return resolveScreenPalette(mergedThemeColors, resolveThemePalette(mergedThemeColors, baseColors));
+  }, [themeColors, currentCompany?.id, currentCompany?.theme?.colors]);
   const coverUrl = useMemo(
     () => resolveProductCoverUrl(productSummary),
     [productSummary],

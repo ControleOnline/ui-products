@@ -22,6 +22,7 @@ import {
   unsetPath,
   validateSettings,
 } from '../../../react/domain/mercadoLivreAutoPricing.js';
+import { resolveScreenPalette } from '../../../react/pages/MercadoLivreAutoPricingPage/palette.js';
 
 test('defaults follow the 20/12 emergency rules', () => {
   const settings = resolveCompanySettings({});
@@ -155,6 +156,58 @@ test('normalizeSettings turns typed text back into numbers', () => {
   assert.ok(validateSettings(invalid).minMarginPct);
 });
 
+// QA re-review of ui-products#57 (visual): a company theme that leaves tokens `transparent` must not make the
+// selected state, the Mercado Livre badge, the switch track or the card surface invisible.
+test('screen palette treats transparent theme tokens as missing', () => {
+  const palette = resolveScreenPalette(
+    {
+      primary: 'transparent',
+      background: '#F4F7FA',
+      surface: 'transparent',
+      warning: 'transparent',
+      border: 'transparent',
+      buttonBackground: '#2563EB',
+      buttonText: '#FFFFFF',
+      cardBackground: '#FFFFFF',
+      inputBorder: '#CBD5E1',
+      switchOnTrack: '#2563EB',
+      switchOffTrack: '#CBD5E1',
+      switchOnThumb: '#FFFFFF',
+    },
+    {
+      primary: 'transparent',
+      background: '#F4F7FA',
+      text: '#0F172A',
+      textSecondary: '#64748B',
+      border: '#F1F5F9',
+      warning: '#E67E22',
+      error: '#C10015',
+      success: '#10B981',
+      info: '#3B82F6',
+      white: '#FFFFFF',
+    },
+  );
+  assert.equal(palette.primary, '#2563EB');
+  assert.equal(palette.surface, '#FFFFFF');
+  assert.notEqual(palette.surface, palette.background);
+  assert.equal(palette.badge, '#E67E22');
+  assert.equal(palette.border, '#CBD5E1');
+  assert.equal(palette.onPrimary, '#FFFFFF');
+  assert.equal(palette.switchOnTrack, '#2563EB');
+  assert.equal(palette.switchOffTrack, '#CBD5E1');
+  assert.equal(palette.switchOnThumb, '#FFFFFF');
+});
+
+test('screen palette keeps usable theme tokens and the warning badge token', () => {
+  const palette = resolveScreenPalette(
+    { primary: '#1D4ED8', warning: '#FACC15', mercadoLivre: 'transparent', surface: '#FFFFFF', background: '#F8FAFC' },
+    { primary: '#1D4ED8', background: '#F8FAFC', text: '#0F172A', border: '#E2E8F0', warning: '#E67E22', white: '#FFFFFF' },
+  );
+  assert.equal(palette.primary, '#1D4ED8');
+  assert.equal(palette.badge, '#FACC15');
+  assert.equal(palette.surface, '#FFFFFF');
+});
+
 // Guard for the QA review of ui-products#57: screen texts come from translations and colors from the theme.
 test('screen files have no hardcoded hex colors, white surfaces or Portuguese literals', async () => {
   const {readdirSync, readFileSync} = await import('node:fs');
@@ -168,5 +221,13 @@ test('screen files have no hardcoded hex colors, white surfaces or Portuguese li
     assert.doesNotMatch(code, /['"]#[0-9a-fA-F]{3,8}['"]/, `${file}: hex color`);
     assert.doesNotMatch(code, /(backgroundColor|borderColor):[^,}]*colors\.white/, `${file}: white surface`);
     assert.doesNotMatch(code, /[ãâáàçéêíóôõú]/, `${file}: Portuguese literal`);
+    // The theme store exposes `colors`, not `theme`; reading `getters.theme` silently drops the company theme.
+    assert.doesNotMatch(code, /getters\?\.(theme)|\.getters\.theme\b/, `${file}: nonexistent theme getter`);
   }
+  const read = name => readFileSync(dir + name, 'utf8');
+  assert.match(read('index.js'), /getters \|\| \{\}/, 'index.js: theme colors accessor');
+  assert.match(read('index.js'), /currentCompany\?\.theme\?\.colors/, 'index.js: company theme merge');
+  assert.match(read('styles.js'), /sidebar: \{[^}]*flexShrink: 0/, 'styles.js: fixed sidebar must not grow');
+  assert.match(read('fields.js'), /thumbColor=/, 'fields.js: switch thumb color');
+  assert.match(read('fields.js'), /trackColor=\{\{ true: colors\.switchOnTrack/, 'fields.js: switch track color');
 });

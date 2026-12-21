@@ -5,6 +5,8 @@ import { useStore } from '@store';
 import StateStore from '@controleonline/ui-common/src/react/components/StateStore';
 import { useMessage } from '@controleonline/ui-common/src/react/components/MessageService';
 import { resolveThemePalette } from '@controleonline/ui-layout/src/styles/branding';
+import { colors as baseColors } from '@controleonline/ui-layout/src/styles/colors';
+import { normalizeSettings } from '@controleonline/ui-products/src/react/domain/mercadoLivreAutoPricing';
 import { AutoPricingFormContext, Notice } from './fields';
 import { CompetitionSection, CostSection, PricingSection } from './pricingSections';
 import { AdsSection, FullBurnSection, MovementsSection, PromotionsSection } from './promoSections';
@@ -28,16 +30,43 @@ const SECTIONS = [
 
 const normalizeId = value => String(value || '').replace(/\D+/g, '') || null;
 
-const SectionNav = ({ sections, active, onSelect, wide, colors }) => (
+const sectionSummary = (sectionKey, draft, colors) => {
+  const onOff = value => (value ? tt('on') : tt('off'));
+  const pct = value => `${String(value ?? '').replace('.', ',')}%`;
+  switch (sectionKey) {
+    case 'pricing': {
+      const strategy = { win: tt('strategyWin'), match: tt('strategyMatch'), profit: tt('strategyProfit') }[draft.strategy];
+      return strategy ? `${onOff(draft.enabled)} · ${strategy}` : onOff(draft.enabled);
+    }
+    case 'cost':
+      return `${tt('minMarginPct')} ${pct(draft.minMarginPct)}`;
+    case 'promotions':
+      return onOff(draft.promotions?.pilot);
+    case 'fullBurn':
+      return `${tt('ceilingBelowCost')} ${pct(draft.fullBurn?.ceilingBelowCostPct)}`;
+    case 'ads':
+      return onOff(draft.ads?.enabled);
+    case 'competition':
+      return onOff(draft.competition?.alertEnabled);
+    default:
+      return null;
+  }
+};
+
+const SectionNav = ({ sections, active, onSelect, wide, colors, draft }) => (
   <ScrollView
     horizontal={!wide}
     showsHorizontalScrollIndicator={false}
-    style={wide ? styles.sidebar : { flexGrow: 0 }}
+    style={[
+      wide ? styles.sidebar : { flexGrow: 0, flexShrink: 0 },
+      wide && [styles.navPanel, { backgroundColor: colors.surface, borderColor: colors.border }],
+    ]}
     contentContainerStyle={wide ? { gap: 4 } : styles.tabsCompact}
     accessibilityRole="tablist"
   >
     {sections.map(section => {
       const selected = section.key === active;
+      const summary = wide && draft ? sectionSummary(section.key, draft, colors) : null;
       return (
         <TouchableOpacity
           key={section.key}
@@ -47,10 +76,16 @@ const SectionNav = ({ sections, active, onSelect, wide, colors }) => (
           style={[
             styles.navItem,
             !wide && styles.navItemCompact,
-            { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primary : 'transparent' },
+            {
+              borderColor: selected ? colors.primary : colors.border,
+              backgroundColor: selected ? colors.primary : wide ? 'transparent' : colors.surface,
+            },
           ]}
         >
           <Text style={[styles.navText, { color: selected ? colors.onPrimary : colors.text }]}>{tt(section.label)}</Text>
+          {summary ? (
+            <Text style={[styles.navSummary, { color: selected ? colors.onPrimary : colors.textSecondary }]}>{summary}</Text>
+          ) : null}
         </TouchableOpacity>
       );
     })}
@@ -111,10 +146,12 @@ export default function MercadoLivreAutoPricingPage({ route, navigation }) {
   const { width } = useWindowDimensions();
   const wide = width >= 960;
   const themeStore = useStore('theme');
-  const colors = useMemo(
-    () => resolveScreenPalette(resolveThemePalette(themeStore?.getters?.theme)),
-    [themeStore?.getters?.theme],
-  );
+  const { colors: themeColors } = themeStore?.getters || {};
+  const { currentCompany } = useStore('people')?.getters || {};
+  const colors = useMemo(() => {
+    const mergedThemeColors = { ...themeColors, ...(currentCompany?.theme?.colors || {}) };
+    return resolveScreenPalette(mergedThemeColors, resolveThemePalette(mergedThemeColors, baseColors));
+  }, [themeColors, currentCompany?.id, currentCompany?.theme?.colors]);
 
   const [scope, setScope] = useState(productId ? 'product' : 'company');
   const [active, setActive] = useState('pricing');
@@ -169,7 +206,14 @@ export default function MercadoLivreAutoPricingPage({ route, navigation }) {
     const Section = current.Component;
     return (
       <View style={[styles.body, !wide && styles.bodyCompact]}>
-        <SectionNav sections={sections} active={current.key} onSelect={setActive} wide={wide} colors={colors} />
+        <SectionNav
+          sections={sections}
+          active={current.key}
+          onSelect={setActive}
+          wide={wide}
+          colors={colors}
+          draft={normalizeSettings(settings.draft)}
+        />
         <ScrollView style={styles.content} contentContainerStyle={[styles.contentBody, wide && { paddingHorizontal: 0 }]}>
           {scope === 'company' ? (
             <Notice tone="info" text={tt('companyScopeNote')} />
