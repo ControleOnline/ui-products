@@ -73,7 +73,9 @@ export const SwitchField = ({ path, label, help }) => {
           accessibilityLabel={label}
           value={value}
           onValueChange={next => setValue(path, next)}
-          trackColor={{ true: colors.primary, false: colors.border }}
+          trackColor={{ true: colors.switchOnTrack, false: colors.switchOffTrack }}
+          thumbColor={value ? colors.switchOnThumb : colors.switchOffThumb}
+          ios_backgroundColor={colors.switchOffTrack}
         />
         <Text style={[styles.suffix, { color: colors.text }]}>{value ? tt('on') : tt('off')}</Text>
       </View>
