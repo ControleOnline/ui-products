@@ -22,7 +22,12 @@ import {
   unsetPath,
   validateSettings,
 } from '../../../react/domain/mercadoLivreAutoPricing.js';
-import { resolveScreenPalette } from '../../../react/pages/MercadoLivreAutoPricingPage/palette.js';
+import {
+  contrastRatio,
+  parseColor,
+  pickReadableOn,
+  resolveScreenPalette,
+} from '../../../react/pages/MercadoLivreAutoPricingPage/palette.js';
 
 test('defaults follow the 20/12 emergency rules', () => {
   const settings = resolveCompanySettings({});
@@ -206,6 +211,30 @@ test('screen palette keeps usable theme tokens and the warning badge token', () 
   assert.equal(palette.primary, '#1D4ED8');
   assert.equal(palette.badge, '#FACC15');
   assert.equal(palette.surface, '#FFFFFF');
+});
+
+// Dev tenant theme: `buttonText` is a darker shade of the primary (2.6:1). The selected item must fall back
+// to a readable theme token (AA 4.5:1) instead of teal-on-teal.
+test('screen palette picks a readable text color on the primary and on the badge', () => {
+  const palette = resolveScreenPalette(
+    { primary: 'rgb(0, 186, 177)', buttonText: 'rgb(0, 109, 104)', warning: '#F5C02E' },
+    { background: '#F4F7FA', text: '#0F172A', white: '#FFFFFF' },
+  );
+  assert.equal(palette.onPrimary, '#0F172A');
+  assert.ok(contrastRatio(palette.onPrimary, palette.primary) >= 4.5);
+  assert.equal(palette.onBadge, '#0F172A');
+
+  const blue = resolveScreenPalette({ primary: '#1D4ED8', buttonText: '#FFFFFF' }, { text: '#0F172A', white: '#FFFFFF' });
+  assert.equal(blue.onPrimary, '#FFFFFF');
+});
+
+test('contrast helpers parse hex and rgb tokens and ignore unparsable ones', () => {
+  assert.deepEqual(parseColor('#fff'), [255, 255, 255]);
+  assert.deepEqual(parseColor('rgba(0, 186, 177, 0.5)'), [0, 186, 177]);
+  assert.equal(parseColor('transparent'), null);
+  assert.equal(Math.round(contrastRatio('#000000', '#FFFFFF')), 21);
+  assert.equal(pickReadableOn('var(--primary)', '#123456', '#FFFFFF'), '#123456');
+  assert.equal(pickReadableOn('#FFFFFF', '#EEEEEE', '#DDDDDD'), '#DDDDDD');
 });
 
 // Guard for the QA review of ui-products#57: screen texts come from translations and colors from the theme.
