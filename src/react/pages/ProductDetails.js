@@ -3,6 +3,7 @@ import { useWindowDimensions, View, Text, Image, TouchableOpacity } from 'react-
 import { createMaterialTopTabNavigator } from '@react-navigation/material-top-tabs';
 import { useStore } from '@store';
 import { resolveThemePalette } from '@controleonline/ui-layout/src/styles/branding';
+import { colors as baseColors } from '@controleonline/ui-layout/src/styles/colors';
 import ProductForm from '@controleonline/ui-products/src/react/components/ProductForm';
 import ProductFeedStock from '@controleonline/ui-products/src/react/components/ProductFeedStock';
 import ProductGroups from '@controleonline/ui-products/src/react/components/ProductGroups';
@@ -24,6 +25,7 @@ import { resolveProductCoverUrl } from '@controleonline/ui-products/src/react/do
 import { PRODUCT_EVENTS } from '@controleonline/ui-products/src/react/domain/productEvents';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import styles from './ProductDetails.styles';
+import { resolveScreenPalette, useTranslationsRefresh } from './MercadoLivreAutoPricingPage/i18n';
 
 const Tab = createMaterialTopTabNavigator();
 
@@ -66,6 +68,7 @@ const buildEntityLabels = (context, typeValue) => context === 'supplies'
     };
 
 const ProductDetails = ({ route, navigation }) => {
+  useTranslationsRefresh();
   const routeParams = route.params || {};
   const ProductId = normalizeEntityId(routeParams.ProductId || routeParams.id);
   const { width } = useWindowDimensions();
@@ -85,10 +88,12 @@ const ProductDetails = ({ route, navigation }) => {
   const [pricingModalVisible, setPricingModalVisible] = useState(false);
 
   const themeStore = useStore('theme');
-  const brandColors = useMemo(
-    () => resolveThemePalette(themeStore?.getters?.theme),
-    [themeStore?.getters?.theme],
-  );
+  const { colors: themeColors } = themeStore?.getters || {};
+  const { currentCompany } = useStore('people')?.getters || {};
+  // Not memoized: on web the theme colors are CSS variables resolved from :root for contrast, so every render
+  // re-reads them (a memo computed before the variables are set would keep the unreadable fallback).
+  const mergedThemeColors = { ...themeColors, ...(currentCompany?.theme?.colors || {}) };
+  const brandColors = resolveScreenPalette(mergedThemeColors, resolveThemePalette(mergedThemeColors, baseColors));
   const coverUrl = useMemo(
     () => resolveProductCoverUrl(productSummary),
     [productSummary],
@@ -310,6 +315,21 @@ const ProductDetails = ({ route, navigation }) => {
                       {isLoadingCost ? 'Calculando...' : formatCurrency(costPrice)}
                     </Text>
                   </View>
+                  {context === 'products' ? (
+                    // Entry to the Mercado Livre automatic pricing settings of this product (ui-products#57).
+                    <TouchableOpacity
+                      testID="open-ml-auto-pricing"
+                      accessibilityRole="button"
+                      style={styles.summaryMetricCard}
+                      onPress={() => navigation.navigate('MercadoLivreAutoPricingPage', { ProductId })}
+                      activeOpacity={0.75}
+                    >
+                      <Text style={styles.summaryMetricLabel}>{global.t?.t('products', 'auto_pricing', 'mercadoLivre')}</Text>
+                      <Text style={[styles.summaryMetricValue, { color: brandColors.primary }]}>
+                        {global.t?.t('products', 'auto_pricing', 'title')}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : null}
                 </View>
               </View>
             </>

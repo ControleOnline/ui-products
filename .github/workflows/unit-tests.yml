@@ -17,4 +17,4 @@ jobs:
           node-version: '22'
       - name: Pure domain helpers (no install needed)
         run: |
-          node --test src/tests/react/domain/autoManage.test.mjs src/tests/react/domain/serviceUnitOptions.test.mjs
+          node --test src/tests/react/domain/autoManage.test.mjs src/tests/react/domain/serviceUnitOptions.test.mjs src/tests/react/domain/mercadoLivreAutoPricing.test.mjs
