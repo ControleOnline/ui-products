@@ -11,7 +11,7 @@ import { AdsSection, FullBurnSection, MovementsSection, PromotionsSection } from
 import ProductSummary from './ProductSummary';
 import useAutoPricingSettings from './useAutoPricingSettings';
 import useProductPricingInsights from './useProductPricingInsights';
-import { resolveScreenPalette, tt } from './i18n';
+import { resolveScreenPalette, tt, useTranslationsRefresh } from './i18n';
 import styles from './styles';
 
 // "Preço automático" screen for Mercado Livre (ui-products#57): company defaults and per product overrides
@@ -105,6 +105,7 @@ const SaveBar = ({ changes, saving, saveError, hasErrors, onDiscard, onSave, col
 );
 
 export default function MercadoLivreAutoPricingPage({ route, navigation }) {
+  useTranslationsRefresh();
   const productId = normalizeId(route?.params?.ProductId);
   const { showSuccess } = useMessage() || {};
   const { width } = useWindowDimensions();

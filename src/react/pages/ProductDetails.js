@@ -24,6 +24,7 @@ import { resolveProductCoverUrl } from '@controleonline/ui-products/src/react/do
 import { PRODUCT_EVENTS } from '@controleonline/ui-products/src/react/domain/productEvents';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import styles from './ProductDetails.styles';
+import { useTranslationsRefresh } from './MercadoLivreAutoPricingPage/i18n';
 
 const Tab = createMaterialTopTabNavigator();
 
@@ -66,6 +67,7 @@ const buildEntityLabels = (context, typeValue) => context === 'supplies'
     };
 
 const ProductDetails = ({ route, navigation }) => {
+  useTranslationsRefresh();
   const routeParams = route.params || {};
   const ProductId = normalizeEntityId(routeParams.ProductId || routeParams.id);
   const { width } = useWindowDimensions();
