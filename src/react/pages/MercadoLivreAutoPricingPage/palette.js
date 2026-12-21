@@ -11,6 +11,54 @@ export const pickColor = (...values) => values.find(isUsableColor);
 const sameColor = (a, b) =>
   isUsableColor(a) && isUsableColor(b) && a.trim().toLowerCase() === b.trim().toLowerCase();
 
+// Parses `#rgb`, `#rrggbb` (alpha ignored) and `rgb()/rgba()` into [r, g, b]; anything else returns null.
+export const parseColor = value => {
+  if (!isUsableColor(value)) return null;
+  const color = value.trim();
+  const hex = color.match(/^#([0-9a-f]{3,8})$/i);
+  if (hex) {
+    const digits = hex[1].length < 6 ? hex[1].split('').map(c => c + c).join('') : hex[1];
+    return [0, 2, 4].map(i => parseInt(digits.slice(i, i + 2), 16));
+  }
+  const rgb = color.match(/^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i);
+  return rgb ? rgb.slice(1, 4).map(Number) : null;
+};
+
+const luminance = ([r, g, b]) => {
+  const channel = c => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+};
+
+// WCAG contrast ratio; 0 when a color cannot be parsed, so unparsable tokens never win on contrast.
+export const contrastRatio = (a, b) => {
+  const ca = parseColor(a);
+  const cb = parseColor(b);
+  if (!ca || !cb) return 0;
+  const [hi, lo] = [luminance(ca), luminance(cb)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+const READABLE_CONTRAST = 4.5;
+
+/**
+ * First theme token readable on `background` (WCAG AA 4.5:1). When none reaches it, the candidate with the
+ * highest contrast wins. A tenant theme can set `onPrimary`/`buttonText` to a shade of its own primary
+ * (dev: text 0,109,104 on primary 0,186,177 = 2.6:1), which made the selected item hard to read.
+ */
+export const pickReadableOn = (background, ...candidates) => {
+  const usable = candidates.filter(isUsableColor);
+  if (!parseColor(background)) return usable[0];
+  const readable = usable.find(color => contrastRatio(color, background) >= READABLE_CONTRAST);
+  if (readable) return readable;
+  return usable.reduce(
+    (best, color) => (contrastRatio(color, background) > contrastRatio(best, background) ? color : best),
+    usable[0],
+  );
+};
+
 export const resolveScreenPalette = (themeColors = {}, palette = {}) => {
   const raw = themeColors || {};
   const base = palette || {};
@@ -58,10 +106,21 @@ export const resolveScreenPalette = (themeColors = {}, palette = {}) => {
     base.dividerBorder,
   );
 
-  const onPrimary = pickColor(raw.onPrimary, base.onPrimary, raw.buttonText, base.buttonText, raw.textInverse, base.textInverse, base.white);
+  const onPrimary = pickReadableOn(
+    primary,
+    raw.onPrimary,
+    base.onPrimary,
+    raw.buttonText,
+    base.buttonText,
+    raw.textInverse,
+    base.textInverse,
+    base.white,
+    raw.white,
+    text,
+  );
 
   const badge = pickColor(raw.mercadoLivre, raw.warning, base.warning, raw.textWarning, base.textWarning, base.warning);
-  const onBadge = pickColor(raw.onMercadoLivre, base.onMercadoLivre, text);
+  const onBadge = pickReadableOn(badge, raw.onMercadoLivre, base.onMercadoLivre, text, base.white, raw.white);
 
   const switchOnTrack = pickColor(raw.switchOnTrack, base.switchOnTrack, primary);
   const switchOffTrack = pickColor(raw.switchOffTrack, base.switchOffTrack, raw.inputBorder, border, base.textSecondary);
