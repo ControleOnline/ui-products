@@ -8,6 +8,7 @@ import InventoryDetail from '@controleonline/ui-products/src/react/pages/Invento
 import InventoryMovements from '@controleonline/ui-products/src/react/pages/InventoryMovements';
 import PurchaseSuggestions from '@controleonline/ui-products/src/react/pages/PurchaseSuggestions';
 import PurchaseForm from '@controleonline/ui-products/src/react/pages/PurchaseForm';
+import MercadoLivreAutoPricingPage from '@controleonline/ui-products/src/react/pages/MercadoLivreAutoPricingPage';
 import { ALL_PRODUCTS_SENTINEL_ID } from '@controleonline/ui-products/src/react/constants/categorySentinels';
 
 const isPosApp = String(app_type || '').toUpperCase() === 'POS';
@@ -227,6 +228,26 @@ const ordersRoutes = [
       title: 'Registrar Compra',
     },
     initialParams: { store: 'orders' },
+  },
+  {
+    // Mercado Livre automatic pricing settings (ui-products#57): company defaults, or product overrides when
+    // opened with ProductId.
+    name: 'MercadoLivreAutoPricingPage',
+    component: MercadoLivreAutoPricingPage,
+    path: {
+      path: 'mercado-livre/preco-automatico/:ProductId?',
+      parse: {
+        ProductId: normalizeNumericParam,
+      },
+    },
+    options: () => ({
+      headerShown: true,
+      headerBackVisible: true,
+      title: global.t?.t('products', 'auto_pricing', 'title'),
+      showCompanyFilter: true,
+      companyFilterMode: 'icon',
+    }),
+    initialParams: { store: 'products' },
   },
 ];
 
