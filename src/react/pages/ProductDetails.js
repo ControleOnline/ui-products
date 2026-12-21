@@ -90,10 +90,10 @@ const ProductDetails = ({ route, navigation }) => {
   const themeStore = useStore('theme');
   const { colors: themeColors } = themeStore?.getters || {};
   const { currentCompany } = useStore('people')?.getters || {};
-  const brandColors = useMemo(() => {
-    const mergedThemeColors = { ...themeColors, ...(currentCompany?.theme?.colors || {}) };
-    return resolveScreenPalette(mergedThemeColors, resolveThemePalette(mergedThemeColors, baseColors));
-  }, [themeColors, currentCompany?.id, currentCompany?.theme?.colors]);
+  // Not memoized: on web the theme colors are CSS variables resolved from :root for contrast, so every render
+  // re-reads them (a memo computed before the variables are set would keep the unreadable fallback).
+  const mergedThemeColors = { ...themeColors, ...(currentCompany?.theme?.colors || {}) };
+  const brandColors = resolveScreenPalette(mergedThemeColors, resolveThemePalette(mergedThemeColors, baseColors));
   const coverUrl = useMemo(
     () => resolveProductCoverUrl(productSummary),
     [productSummary],

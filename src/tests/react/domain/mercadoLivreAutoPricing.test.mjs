@@ -26,7 +26,9 @@ import {
   contrastRatio,
   parseColor,
   pickReadableOn,
+  resolveCssColor,
   resolveScreenPalette,
+  setCssVariableReader,
 } from '../../../react/pages/MercadoLivreAutoPricingPage/palette.js';
 
 test('defaults follow the 20/12 emergency rules', () => {
@@ -235,6 +237,27 @@ test('contrast helpers parse hex and rgb tokens and ignore unparsable ones', () 
   assert.equal(Math.round(contrastRatio('#000000', '#FFFFFF')), 21);
   assert.equal(pickReadableOn('var(--primary)', '#123456', '#FFFFFF'), '#123456');
   assert.equal(pickReadableOn('#FFFFFF', '#EEEEEE', '#DDDDDD'), '#DDDDDD');
+});
+
+// Web theme store hands out `var(--co-theme-*)`; dev tenant: primary #00BAB1, buttonText #006D68 (2.6:1).
+test('contrast resolves CSS theme variables before picking the readable text', () => {
+  const vars = {'--co-theme-primary': '#00BAB1', '--co-theme-buttonText': '#006D68', '--co-theme-warning': '#F2C037'};
+  setCssVariableReader(name => vars[name] || '');
+  try {
+    assert.equal(resolveCssColor('var(--co-theme-primary)'), '#00BAB1');
+    assert.equal(resolveCssColor('var(--missing, var(--co-theme-warning))'), '#F2C037');
+    assert.equal(resolveCssColor('var(--missing)'), 'var(--missing)');
+    const colors = resolveScreenPalette(
+      {primary: 'var(--co-theme-primary)', buttonText: 'var(--co-theme-buttonText)', warning: 'var(--co-theme-warning)'},
+      {text: 'rgb(15, 23, 42)', white: 'rgb(255, 255, 255)'},
+    );
+    assert.equal(colors.primary, 'var(--co-theme-primary)');
+    assert.equal(colors.onPrimary, 'rgb(15, 23, 42)');
+    assert.ok(contrastRatio(colors.onPrimary, colors.primary) >= 4.5);
+    assert.ok(contrastRatio(colors.onBadge, colors.badge) >= 4.5);
+  } finally {
+    setCssVariableReader();
+  }
 });
 
 // Guard for the QA review of ui-products#57: screen texts come from translations and colors from the theme.
