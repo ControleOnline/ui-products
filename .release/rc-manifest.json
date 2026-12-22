@@ -1,15 +1,26 @@
 {
-  "version": "1.0.56",
+  "version": "1.0.57",
   "rc": 1,
-  "branch": "rc/1.0.56-rc.1",
-  "baseMaster": "32cb8e1f8f582142e08578b440798d74894d2aaa",
-  "baseTag": "v1.0.50",
+  "branch": "rc/1.0.57-rc.1",
+  "baseMaster": "41b07ba8b1d87bc1ce4795a60a0ae710028c888d",
+  "baseTag": "v1.0.56",
   "tasks": [
-    57
+    55
   ],
   "taskRepository": "ControleOnline/ui-products",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-products": "291c714d0724d18da72b8a363de7baff129c6a81"
-  }
+    "ControleOnline/ui-products": "bbc5ad648376a8500068ac94f78cf8839eead8fe"
+  },
+  "integration": [
+    {
+      "task": 55,
+      "source": "task-55 @1406487 (cherry-pick -x; PR #68 em dev)",
+      "result": "bbc5ad648376a8500068ac94f78cf8839eead8fe"
+    }
+  ],
+  "validation": {
+    "rc1": "Tela Concorrência do Mercado Livre e aviso de anúncios perdendo na tela de produtos (ui-products#55). Staging (rc/1.0.56-rc.1, igual à produção) + cherry-pick -x apenas do commit da task e package.json 1.0.57; domain-tests e source-policy verdes no PR #68. Depende de api-platform-integration#413 (rc/1.0.103-rc.4)."
+  },
+  "preserves": "rc/1.0.56-rc.1 (produção v1.0.56)"
 }
