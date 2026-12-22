@@ -1,5 +1,5 @@
 import {app_type} from '@appType';
-import Products from '@controleonline/ui-products/src/react/pages/Products';
+import Products from '@controleonline/ui-products/src/react/pages/MercadoLivreCompetitionPage/ProductsWithCompetitionAlert';
 import Categories from '@controleonline/ui-products/src/react/pages/Categories';
 import CustomizeScreen from '@controleonline/ui-products/src/react/pages/CustomizeScreen';
 import ProductDetails from '@controleonline/ui-products/src/react/pages/ProductDetails';
