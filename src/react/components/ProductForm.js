@@ -294,6 +294,16 @@ const CategoryMultiSelectField = ({ label, values = [], options, onChange, brand
 };
 
 /* ─── SectionCard fora do componente pai para evitar remount a cada render ─── */
+// Stock rules per product (api-platform-products#75): '' = inherit from the store/company.
+const STOCK_RULE_FIELDS = ['useStock', 'sellWithoutStock', 'showOutOfStock'];
+const STOCK_RULE_OPTIONS = [
+  { value: '', label: 'Padrão da loja/empresa' },
+  { value: '1', label: 'Sim' },
+  { value: '0', label: 'Não' },
+];
+const stockRuleToField = v => (v === null || v === undefined || v === '' ? '' : (v === true || v === 1 || v === '1' ? '1' : '0'));
+const stockRuleToPayload = v => (v === '' || v === null || v === undefined ? null : (v === '1' || v === 1 || v === true));
+
 const SectionCard = ({ title, icon, isOpen, onToggle, hasError, children }) => (
   <View style={[styles.sectionCard, hasError && styles.sectionCardError]}>
     <TouchableOpacity style={styles.sectionCardHeader} onPress={onToggle} activeOpacity={0.7}>
@@ -743,6 +753,8 @@ const ProductForm = ({
     payload.active = payload.active === true || payload.active === 1 || payload.active === '1' || String(payload.active).toLowerCase() === 'true';
     // featured → boolean
     payload.featured = payload.featured === true || payload.featured === 1;
+    // stock rules → true/false/null (null = herda da loja/empresa)
+    STOCK_RULE_FIELDS.forEach(field => { payload[field] = stockRuleToPayload(payload[field]); });
     // productCondition → valor válido
     payload.productCondition = String(payload.productCondition || 'new').trim().toLowerCase() || 'new';
     // type → valor válido
@@ -1056,6 +1068,27 @@ const ProductForm = ({
               />
             </>
           )}
+          <SelectField
+            label="Usar estoque neste produto"
+            value={stockRuleToField(product.useStock)}
+            onChange={val => handleChange('useStock', val)}
+            brandColors={brandColors}
+            options={STOCK_RULE_OPTIONS}
+          />
+          <SelectField
+            label="Vender sem estoque"
+            value={stockRuleToField(product.sellWithoutStock)}
+            onChange={val => handleChange('sellWithoutStock', val)}
+            brandColors={brandColors}
+            options={STOCK_RULE_OPTIONS}
+          />
+          <SelectField
+            label="Exibir sem estoque na vitrine"
+            value={stockRuleToField(product.showOutOfStock)}
+            onChange={val => handleChange('showOutOfStock', val)}
+            brandColors={brandColors}
+            options={STOCK_RULE_OPTIONS}
+          />
           <SelectField
             label="Fila"
             value={product.queue || ''}
