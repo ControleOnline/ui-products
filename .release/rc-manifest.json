@@ -1,9 +1,9 @@
 {
   "version": "1.0.59",
-  "rc": 1,
-  "branch": "rc/1.0.59-rc.1",
+  "rc": 2,
+  "branch": "rc/1.0.59-rc.2",
   "baseMaster": "41b07ba8b1d87bc1ce4795a60a0ae710028c888d",
-  "baseStaging": "6bfca4bec9c4ab45e031a7ba5a1f40416f82d1be",
+  "baseStaging": "944dbfe0108fbe0c825b4132d6980311d13beb07",
   "baseTag": "v1.0.58",
   "tasks": [
     75
@@ -11,10 +11,10 @@
   "taskRepository": "ControleOnline/ui-products",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-products": "3f1f92068fd14316c84af3d1ea3c97ce0a70538e"
+    "ControleOnline/ui-products": "944dbfe0108fbe0c825b4132d6980311d13beb07"
   },
-  "preserves": "rc/1.0.58-rc.1 (produção v1.0.58)",
+  "preserves": "rc/1.0.59-rc.1 (staging: task-75 já aplicada)",
   "validation": {
-    "rc1": "Sobre o staging (rc/1.0.58-rc.1, igual à produção v1.0.58) + cherry-pick -x da task-75 (api-platform-products#75, PR ui-products#72): campos de estoque no cadastro do produto (herda/sim/não) e na vitrine (usar estoque, exibir sem estoque)."
+    "rc2": "Sobre o staging (rc.1 preservada). Só package.json: version -> 1.0.59, necessário para publicar o pacote (api-platform-products#75)."
   }
 }
