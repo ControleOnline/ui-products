@@ -9,6 +9,11 @@ import {
   resolveFullBand,
   toNumber,
 } from '@controleonline/ui-products/src/react/domain/mercadoLivreAutoPricing';
+import {
+  COMPETITION_ENDPOINT,
+  findForProduct,
+  normalizeReport,
+} from '@controleonline/ui-products/src/react/domain/mercadoLivreCompetition';
 
 // Product data for the summary: listings and cost lines come from the existing costs endpoint
 // (api-platform-integration#251). Full entry date / age, price_to_win and pilot movements are read from the
@@ -25,6 +30,7 @@ export default function useProductPricingInsights({ productId, draft }) {
   const productsStore = useStore('products');
   const [product, setProduct] = useState(null);
   const [costs, setCosts] = useState(null);
+  const [competition, setCompetition] = useState(null);
   const [status, setStatus] = useState(productId ? 'loading' : 'idle');
 
   const load = useCallback(async () => {
@@ -37,6 +43,11 @@ export default function useProductPricingInsights({ productId, draft }) {
           params: { provider_id: currentCompany.id },
         }),
       ]);
+      // Competition reading of the product (api-platform-integration#413); a failure only hides the notice.
+      const competitionData = await api
+        .fetch(COMPETITION_ENDPOINT, { params: { provider_id: currentCompany.id } })
+        .catch(() => null);
+      setCompetition(findForProduct(normalizeReport(competitionData).items, productId));
       setProduct(productData || null);
       setCosts(costData || null);
       setStatus('ready');
@@ -51,7 +62,8 @@ export default function useProductPricingInsights({ productId, draft }) {
 
   const insights = useMemo(() => {
     if (!productId || !costs) return null;
-    const listing = pickListing(costs.listings);
+    const picked = pickListing(costs.listings);
+    const listing = picked && competition ? { ...picked, price_to_win: competition } : picked;
     const composition = buildCostComposition(listing || costs.listings?.[0]);
     const minimumPrice = computeMinimumPrice(composition?.total, draft?.minMarginPct);
     const currentPrice = toNumber(listing?.price ?? costs.product_price);
@@ -76,7 +88,7 @@ export default function useProductPricingInsights({ productId, draft }) {
       burnFloor,
       burnTarget: computeBurnTarget({ referencePrice: currentPrice, band, floor: burnFloor }),
     };
-  }, [productId, costs, draft?.minMarginPct, draft?.fullBurn]);
+  }, [productId, costs, competition, draft?.minMarginPct, draft?.fullBurn]);
 
   return { status, reload: load, product, insights };
 }
