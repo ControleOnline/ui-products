@@ -1,26 +1,20 @@
 {
-  "version": "1.0.58",
+  "version": "1.0.59",
   "rc": 1,
-  "branch": "rc/1.0.58-rc.1",
+  "branch": "rc/1.0.59-rc.1",
   "baseMaster": "41b07ba8b1d87bc1ce4795a60a0ae710028c888d",
-  "baseTag": "v1.0.56",
+  "baseStaging": "6bfca4bec9c4ab45e031a7ba5a1f40416f82d1be",
+  "baseTag": "v1.0.58",
   "tasks": [
-    55
+    75
   ],
   "taskRepository": "ControleOnline/ui-products",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-products": "70c12fcf7de2ffc2010d15565eb24b024b047548"
+    "ControleOnline/ui-products": "3f1f92068fd14316c84af3d1ea3c97ce0a70538e"
   },
-  "integration": [
-    {
-      "task": 55,
-      "source": "task-55 @5f82278 (cherry-pick -x; PR #70 em dev), sobre rc/1.0.57-rc.1 (PR #68/#69)",
-      "result": "70c12fcf7de2ffc2010d15565eb24b024b047548"
-    }
-  ],
+  "preserves": "rc/1.0.58-rc.1 (produção v1.0.58)",
   "validation": {
-    "rc1": "Correção sobre rc/1.0.57-rc.1 (staging): o aviso de concorrência saiu de Products.js, que o app-community substitui por inteiro em patches (manager-audit-fixes e single-item-flow); passa a um wrapper da rota. 1.0.57 foi publicado no npm mas não é usado pelo app. domain-tests e source-policy verdes no PR #70."
-  },
-  "preserves": "rc/1.0.57-rc.1 (staging: ui-products#55, versão 1.0.57 não usada pelo app)"
+    "rc1": "Sobre o staging (rc/1.0.58-rc.1, igual à produção v1.0.58) + cherry-pick -x da task-75 (api-platform-products#75, PR ui-products#72): campos de estoque no cadastro do produto (herda/sim/não) e na vitrine (usar estoque, exibir sem estoque)."
+  }
 }
