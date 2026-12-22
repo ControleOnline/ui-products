@@ -1,0 +1,33 @@
+import { StyleSheet } from 'react-native';
+
+// Colors come from the theme palette at runtime; this sheet only holds layout on the 4/8 grid.
+export default StyleSheet.create({
+  safeArea: { flex: 1 },
+  scroll: { flex: 1 },
+  content: { padding: 16, gap: 16, paddingBottom: 48 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  title: { fontSize: 20, fontWeight: '700' },
+  subtitle: { fontSize: 13, lineHeight: 18 },
+  badge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  badgeText: { fontSize: 12, fontWeight: '700' },
+  button: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8, minHeight: 44, justifyContent: 'center' },
+  buttonText: { fontSize: 14, fontWeight: '700' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 1, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8, minHeight: 44, justifyContent: 'center', minWidth: 120 },
+  chipCount: { fontSize: 18, fontWeight: '700' },
+  chipLabel: { fontSize: 13, fontWeight: '600' },
+  card: { borderWidth: 1, borderRadius: 12, padding: 16, gap: 12 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' },
+  cardTitle: { fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  cardText: { fontSize: 13, lineHeight: 18 },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  metric: { flexGrow: 1, flexBasis: 140, borderWidth: 1, borderRadius: 8, padding: 12, gap: 4 },
+  metricLabel: { fontSize: 12 },
+  metricValue: { fontSize: 16, fontWeight: '700' },
+  notice: { borderWidth: 1, borderRadius: 8, padding: 12, gap: 4 },
+  noticeTitle: { fontSize: 14, fontWeight: '700' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  centered: { alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 },
+  banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12, marginHorizontal: 16, marginTop: 8 },
+  bannerText: { fontSize: 14, fontWeight: '600', flexShrink: 1 },
+});
