@@ -22,7 +22,6 @@ import { buildProductCatalogRequestParams } from '@controleonline/ui-products/sr
 import useProductAddQueue from '@controleonline/ui-products/src/react/hooks/useProductAddQueue';
 import useCachedCatalogActions from '../hooks/useCachedCatalogActions';
 import useCachedCatalogView from '../hooks/useCachedCatalogView';
-import CompetitionAlertBanner from './MercadoLivreCompetitionPage/CompetitionAlertBanner';
 import { styles } from './Products.styles';
 
 const {resolveShowBottomCart} = require('@controleonline/ui-products/src/react/utils/resolveShowBottomCart');
@@ -386,7 +385,6 @@ const ProductsPage = ({ activeOrderId = '', navigation: navigationProp, route })
   return (
     <SafeAreaView style={[styles.container, themeColors.pageBackground ? {backgroundColor: themeColors.pageBackground} : null]}>
       {!storeLoading ? <StateStore store="products" /> : null}
-      {isManager && context !== 'supplies' ? <CompetitionAlertBanner navigation={navigation} /> : null}
       <View style={styles.managerTableContent}>
         <DefaultTable
           accentColor={brandColors.primary}
