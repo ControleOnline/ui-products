@@ -1,5 +1,5 @@
 import {app_type} from '@appType';
-import Products from '@controleonline/ui-products/src/react/pages/Products';
+import Products from '@controleonline/ui-products/src/react/pages/MercadoLivreCompetitionPage/ProductsWithCompetitionAlert';
 import Categories from '@controleonline/ui-products/src/react/pages/Categories';
 import CustomizeScreen from '@controleonline/ui-products/src/react/pages/CustomizeScreen';
 import ProductDetails from '@controleonline/ui-products/src/react/pages/ProductDetails';
@@ -9,6 +9,7 @@ import InventoryMovements from '@controleonline/ui-products/src/react/pages/Inve
 import PurchaseSuggestions from '@controleonline/ui-products/src/react/pages/PurchaseSuggestions';
 import PurchaseForm from '@controleonline/ui-products/src/react/pages/PurchaseForm';
 import MercadoLivreAutoPricingPage from '@controleonline/ui-products/src/react/pages/MercadoLivreAutoPricingPage';
+import MercadoLivreCompetitionPage from '@controleonline/ui-products/src/react/pages/MercadoLivreCompetitionPage';
 import { ALL_PRODUCTS_SENTINEL_ID } from '@controleonline/ui-products/src/react/constants/categorySentinels';
 
 const isPosApp = String(app_type || '').toUpperCase() === 'POS';
@@ -244,6 +245,20 @@ const ordersRoutes = [
       headerShown: true,
       headerBackVisible: true,
       title: global.t?.t('products', 'auto_pricing', 'title'),
+      showCompanyFilter: true,
+      companyFilterMode: 'icon',
+    }),
+    initialParams: { store: 'products' },
+  },
+  {
+    // Mercado Livre competition: listings losing to a competitor, with the price to win (ui-products#55).
+    name: 'MercadoLivreCompetitionPage',
+    component: MercadoLivreCompetitionPage,
+    path: 'mercado-livre/concorrencia',
+    options: () => ({
+      headerShown: true,
+      headerBackVisible: true,
+      title: global.t?.t('products', 'competition', 'title'),
       showCompanyFilter: true,
       companyFilterMode: 'icon',
     }),
