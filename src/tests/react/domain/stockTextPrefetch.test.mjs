@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { STOCK_TEXT_PT_BR } from './stockText.ptBR.mjs';
+import { STOCK_TEXT_KEYS } from '../../../react/domain/stockTextKeys.js';
+import { missingStockTextKeys, prefetchStockTexts } from '../../../react/domain/stockText.js';
+
+// Fake ui-common Translate: a bucket of known texts plus the resolve/persist calls the prefetch uses.
+const fakeTranslator = (known = {}, { fail = false } = {}) => {
+  const calls = { resolve: [], persist: 0 };
+  return {
+    calls,
+    getMessageFromBuckets: (store, type, key) => (store === 'products' && type === 'stock' ? known[key] : undefined),
+    getCompaniesToCache: () => [{ id: 4 }, { id: 1 }],
+    resolveStoreTranslates: async (store, company, options) => {
+      calls.resolve.push({ store, company: company.id, requests: options.requests });
+      if (fail) throw new Error('500');
+      options.requests[0].keys.forEach(key => { known[key] = STOCK_TEXT_PT_BR[key]; });
+      return true;
+    },
+    persist: () => { calls.persist += 1; },
+  };
+};
+
+test('STOCK_TEXT_KEYS lists exactly the keys of the pt-BR fixture', () => {
+  assert.deepEqual([...STOCK_TEXT_KEYS].sort(), Object.keys(STOCK_TEXT_PT_BR).sort());
+  assert.equal(new Set(STOCK_TEXT_KEYS).size, STOCK_TEXT_KEYS.length);
+});
+
+test('late-read keys (empty state, counts) are part of the list', () => {
+  ['balancesEmpty', 'balancesEmptyHint', 'unitProduct', 'unitProducts'].forEach(key => assert.ok(STOCK_TEXT_KEYS.includes(key), key));
+});
+
+test('missingStockTextKeys ignores cached texts and treats blank as missing', () => {
+  const missing = missingStockTextKeys(fakeTranslator({ balancesEmpty: 'Nenhum produto neste local', unitProducts: '  ' }));
+  assert.ok(!missing.includes('balancesEmpty'));
+  assert.ok(missing.includes('unitProducts'));
+  assert.equal(missing.length, STOCK_TEXT_KEYS.length - 1);
+  assert.deepEqual(missingStockTextKeys(undefined), []);
+});
+
+test('prefetchStockTexts requests every missing key once per cached company, then persists', async () => {
+  const translator = fakeTranslator({ colProduct: 'Produto' });
+  const pending = prefetchStockTexts(translator);
+  assert.equal(prefetchStockTexts(translator), pending, 'concurrent screens share the same request');
+  assert.equal(await pending, true);
+  assert.deepEqual(translator.calls.resolve.map(c => c.company), [4, 1]);
+  const { keys, store, type } = translator.calls.resolve[0].requests[0];
+  assert.equal(store, 'products');
+  assert.equal(type, 'stock');
+  assert.ok(keys.includes('balancesEmpty'));
+  assert.ok(!keys.includes('colProduct'));
+  assert.equal(translator.calls.persist, 1);
+});
+
+test('prefetchStockTexts does nothing when every text is cached or the translator is missing', async () => {
+  const translator = fakeTranslator({ ...STOCK_TEXT_PT_BR });
+  assert.equal(await prefetchStockTexts(translator), false);
+  assert.equal(translator.calls.resolve.length, 0);
+  assert.equal(await prefetchStockTexts(undefined), false);
+});
+
+test('a failed resolve does not throw and does not persist', async () => {
+  const translator = fakeTranslator({}, { fail: true });
+  assert.equal(await prefetchStockTexts(translator), false);
+  assert.equal(translator.calls.persist, 0);
+});
