@@ -1,36 +1,68 @@
-import React, { useState, useImperativeHandle, forwardRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity } from 'react-native';
+import React, { useMemo, useRef, useState, useImperativeHandle, forwardRef } from 'react';
+import { View, Text, TextInput, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { useStore } from '@store';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { resolveThemePalette } from '@controleonline/ui-layout/src/styles/branding';
+import { colors } from '@controleonline/ui-layout/src/styles/colors';
 import styles from './InventoryForm.styles';
 
+// Below this width the Tipo options use a 2-column grid; at or above it they share one row (ui-products#78).
+const WIDE_BREAKPOINT = 768;
+
+// Order and labels approved by Design/UX (ui-products#78). No per-type color: only theme tokens.
 const TYPE_OPTIONS = [
-  { key: 'sales',        label: 'Vendas',        icon: 'cart-outline',       color: '#3B82F6', bg: '#EFF6FF' },
-  { key: 'internal',     label: 'Interno',        icon: 'home-outline',       color: '#6366F1', bg: '#EEF2FF' },
-  { key: 'consignment',  label: 'Consignação',    icon: 'swap-horizontal',    color: '#D97706', bg: '#FFFBEB' },
-  { key: 'damaged',      label: 'Avariado',       icon: 'alert-circle-outline', color: '#DC2626', bg: '#FEF2F2' },
+  { key: 'sales', label: 'Vendas', icon: 'cart-outline', help: 'Estoque disponível para venda.' },
+  { key: 'internal', label: 'Interno', icon: 'home-outline', help: 'Uso interno da empresa, fora da venda.' },
+  { key: 'consignment', label: 'Consignação', icon: 'swap-horizontal', help: 'Mercadoria de terceiros ou em poder de terceiros.' },
+  { key: 'damaged', label: 'Avariado', icon: 'alert-circle-outline', help: 'Itens com defeito ou danificados, fora da venda.' },
   // Marketplace warehouse (Mercado Livre Full): only informative, never counted as own stock (ui-products#42).
-  { key: 'fulfillment',  label: 'Full (marketplace)', icon: 'truck-fast-outline', color: '#7C3AED', bg: '#F5F3FF' },
+  { key: 'fulfillment', label: 'Full (marketplace)', icon: 'truck-fast-outline', help: 'Estoque no armazém do marketplace; só informativo, não soma no estoque próprio.' },
 ];
 
-const InventoryForm = forwardRef(({ inventory, onSaved }, ref) => {
+const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) => {
   const inventoriesStore = useStore('inventories');
   const peopleStore = useStore('people');
+  const themeStore = useStore('theme');
   const { currentCompany } = peopleStore.getters;
+  const { colors: themeColors } = themeStore.getters;
+  const { width } = useWindowDimensions();
+  const wide = width >= WIDE_BREAKPOINT;
+
+  const palette = useMemo(
+    () => resolveThemePalette(
+      { ...(themeColors || {}), ...(currentCompany?.theme?.colors || {}) },
+      colors,
+    ),
+    [themeColors, currentCompany?.id],
+  );
+  // menuActiveBackground is an optional theme token; fall back to the page background token.
+  const selectedBackground = themeColors?.menuActiveBackground || palette.background;
 
   const [name, setName] = useState(inventory?.inventory || '');
   const [type, setType] = useState(inventory?.type || 'sales');
   const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const savingRef = useRef(false);
+
+  const setSavingState = value => {
+    savingRef.current = value;
+    setSaving(value);
+    onSavingChange?.(value);
+  };
 
   const validate = () => {
     const errs = {};
-    if (!name.trim()) errs.name = 'Nome obrigatório';
+    if (!name.trim()) errs.name = 'Informe o nome do local.';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
 
   const submit = async () => {
+    // Ignore repeated taps on Salvar while a save is in flight.
+    if (savingRef.current) return;
     if (!validate()) return;
+    setSavingState(true);
     try {
       const payload = {
         inventory: name.trim(),
@@ -39,67 +71,142 @@ const InventoryForm = forwardRef(({ inventory, onSaved }, ref) => {
       };
       if (inventory?.id) payload.id = inventory.id;
       const saved = await inventoriesStore.actions.save(payload);
+      setSavingState(false);
       onSaved?.(saved);
     } catch (e) {
-      const msg =
-        e?.response?.data?.['hydra:description'] ||
-        e?.message ||
-        'Erro ao salvar';
-      setErrors({ general: msg });
+      const msg = e?.response?.data?.['hydra:description'] || e?.message || '';
+      // The filled data stays in the form so the user can retry.
+      setErrors({ general: msg || true });
+      setSavingState(false);
     }
   };
 
-  useImperativeHandle(ref, () => ({ submit }));
+  useImperativeHandle(ref, () => ({ submit, isSaving: () => savingRef.current }));
+
+  // Arrow keys move the selection inside the radio group on web.
+  const handleTypeKeyDown = event => {
+    const key = event?.nativeEvent?.key || event?.key;
+    const step = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 0;
+    if (!step || saving) return;
+    event.preventDefault?.();
+    const index = TYPE_OPTIONS.findIndex(opt => opt.key === type);
+    const next = TYPE_OPTIONS[(index + step + TYPE_OPTIONS.length) % TYPE_OPTIONS.length];
+    setType(next.key);
+  };
 
   return (
     <View style={styles.container}>
       {!!errors.general && (
-        <View style={styles.errorBanner}>
-          <MaterialCommunityIcons name="alert-circle-outline" size={16} color="#DC2626" />
-          <Text style={styles.errorBannerText}>{errors.general}</Text>
+        <View
+          style={[styles.errorBanner, { borderColor: palette.error }]}
+          accessibilityRole="alert"
+        >
+          <MaterialCommunityIcons name="alert-circle-outline" size={18} color={palette.error} />
+          <View style={styles.errorBannerBody}>
+            <Text style={[styles.errorBannerTitle, { color: palette.error }]}>
+              Não foi possível salvar o local.
+            </Text>
+            {typeof errors.general === 'string' && (
+              <Text style={[styles.errorBannerText, { color: palette.text }]}>{errors.general}</Text>
+            )}
+            <Text style={[styles.errorBannerText, { color: palette.textSecondary }]}>
+              Confira a conexão e tente de novo.
+            </Text>
+          </View>
         </View>
       )}
 
       <View style={styles.field}>
-        <Text style={styles.label}>
-          Nome do local <Text style={styles.required}>*</Text>
+        <Text style={[styles.label, { color: palette.text }]}>
+          Nome do local <Text style={{ color: palette.error }}>*</Text>
         </Text>
         <TextInput
-          style={[styles.input, !!errors.name && styles.inputError]}
+          style={[
+            styles.input,
+            { color: palette.text, backgroundColor: palette.background, borderColor: palette.border },
+            !!errors.name && { borderColor: palette.error },
+          ]}
           value={name}
+          editable={!saving}
           onChangeText={v => {
             setName(v);
             setErrors(p => ({ ...p, name: undefined }));
           }}
           placeholder="Ex: Estoque Principal, Despensa..."
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor={palette.textSecondary}
+          accessibilityLabel="Nome do local"
         />
-        {!!errors.name && <Text style={styles.fieldError}>{errors.name}</Text>}
+        {!!errors.name && (
+          <Text style={[styles.fieldError, { color: palette.error }]}>{errors.name}</Text>
+        )}
       </View>
 
       <View style={styles.field}>
-        <Text style={styles.label}>
-          Tipo <Text style={styles.required}>*</Text>
-        </Text>
-        <View style={styles.typeRow}>
+        <View style={styles.labelRow}>
+          <Text style={[styles.label, { color: palette.text }]} nativeID="inventory-type-label">
+            Tipo <Text style={{ color: palette.error }}>*</Text>
+          </Text>
+          <TouchableOpacity
+            onPress={() => setHelpOpen(open => !open)}
+            style={styles.helpButton}
+            accessibilityRole="button"
+            accessibilityLabel="O que significa cada tipo"
+            accessibilityState={{ expanded: helpOpen }}
+          >
+            <MaterialCommunityIcons name="help-circle-outline" size={20} color={palette.textSecondary} />
+          </TouchableOpacity>
+        </View>
+
+        {helpOpen && (
+          <View style={[styles.helpBox, { backgroundColor: palette.background, borderColor: palette.border }]}>
+            {TYPE_OPTIONS.map(opt => (
+              <Text key={opt.key} style={[styles.helpText, { color: palette.textSecondary }]}>
+                <Text style={[styles.helpTextStrong, { color: palette.text }]}>{opt.label}: </Text>
+                {opt.help}
+              </Text>
+            ))}
+          </View>
+        )}
+
+        <View
+          style={[styles.typeGroup, wide ? styles.typeGroupWide : styles.typeGroupCompact]}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Tipo"
+          aria-labelledby="inventory-type-label"
+          onKeyDown={handleTypeKeyDown}
+        >
           {TYPE_OPTIONS.map(opt => {
             const active = type === opt.key;
             return (
               <TouchableOpacity
                 key={opt.key}
                 style={[
-                  styles.typeChip,
-                  active && { backgroundColor: opt.bg, borderColor: opt.color },
+                  styles.typeOption,
+                  wide ? styles.typeOptionWide : styles.typeOptionCompact,
+                  { borderColor: palette.border, backgroundColor: palette.background },
+                  active && [styles.typeOptionActive, { borderColor: palette.primary, backgroundColor: selectedBackground }],
+                  saving && styles.typeOptionDisabled,
                 ]}
                 onPress={() => setType(opt.key)}
+                disabled={saving}
                 activeOpacity={0.75}
+                accessibilityRole="radio"
+                accessibilityLabel={opt.label}
+                accessibilityState={{ checked: active, disabled: saving }}
               >
                 <MaterialCommunityIcons
-                  name={opt.icon}
+                  name={active ? 'check-circle' : opt.icon}
                   size={18}
-                  color={active ? opt.color : '#94A3B8'}
+                  color={active ? palette.primary : palette.textSecondary}
                 />
-                <Text style={[styles.typeChipText, active && { color: opt.color }]}>
+                {/* No numberOfLines and no fixed width: long labels wrap instead of overflowing. */}
+                <Text
+                  style={[
+                    styles.typeOptionText,
+                    { color: active ? palette.text : palette.textSecondary },
+                    active && styles.typeOptionTextActive,
+                  ]}
+                >
                   {opt.label}
                 </Text>
               </TouchableOpacity>
@@ -107,6 +214,15 @@ const InventoryForm = forwardRef(({ inventory, onSaved }, ref) => {
           })}
         </View>
       </View>
+
+      {saving && (
+        <Text
+          style={[styles.savingText, { color: palette.textSecondary }]}
+          accessibilityLiveRegion="polite"
+        >
+          Salvando…
+        </Text>
+      )}
     </View>
   );
 });
