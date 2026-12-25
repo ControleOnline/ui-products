@@ -25,12 +25,14 @@ export default function useStockPalette() {
       brandSecondary: palette.secondary || palette.primary,
       neutral: palette.textSecondary,
     };
+    // Surfaces and text on buttons come from theme tokens only; `white` is the theme base token.
+    const surface = merged.surface || merged.card || merged.cardBackground || palette.white;
     return {
       ...palette,
-      surface: '#FFFFFF',
+      surface,
       tones,
       buttonBackground: merged.buttonBackground || palette.primary,
-      buttonText: merged.buttonText || '#FFFFFF',
+      buttonText: merged.buttonText || palette.white,
     };
   }, [themeColors, currentCompany?.id]);
 }

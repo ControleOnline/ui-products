@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { STOCK_TEXT_PT_BR, installStockTranslations } from './stockText.ptBR.mjs';
+import { stockText, stockCountText } from '../../../react/domain/stockText.js';
+
 import {
   MISSING_VALUE,
   buildBalanceParams,
@@ -21,6 +24,10 @@ import {
   resolveSuggestionError,
   summarizeSelection,
 } from '../../../react/domain/inventoryStock.js';
+
+
+// Texts come from translations (store products, type stock): answer them from the pt-BR list.
+installStockTranslations();
 
 test('movement type comes from the order type, never from a missing inventory side', () => {
   assert.equal(resolveMovementType({orderType: 'sale'}), 'sale');
@@ -143,4 +150,40 @@ test('main suggestion action names the open draft', () => {
   assert.equal(resolveSuggestionActionLabel([74545]), 'Atualizar pedido 74545 (rascunho)');
   assert.equal(resolveSuggestionActionLabel([1, 2]), 'Atualizar 2 pedidos (rascunho)');
   assert.equal(resolveSuggestionActionLabel(undefined), 'Criar pedido de compra');
+});
+
+test('stock texts come from global.t (store products, type stock) and fill placeholders', () => {
+  const previous = global.t;
+  const calls = [];
+  global.t = {t: (store, type, key) => { calls.push([store, type, key]); return previous.t(store, type, key); }};
+  try {
+    assert.equal(stockText('updateDraftOne', {id: 7}), 'Atualizar pedido 7 (rascunho)');
+    assert.deepEqual(calls[0], ['products', 'stock', 'updateDraftOne']);
+    assert.equal(stockCountText(1, 'unitProduct', 'unitProducts'), '1 produto');
+    assert.equal(stockCountText(1200, 'unitProduct', 'unitProducts'), '1.200 produtos');
+    // A missing placeholder value keeps the placeholder instead of printing "undefined".
+    assert.equal(stockText('removeFilter', {}), 'Remover filtro {name}');
+  } finally {
+    global.t = previous;
+  }
+});
+
+test('labels are read when used, so they follow translations loaded after import', () => {
+  const previous = global.t;
+  try {
+    global.t = undefined;
+    assert.equal(resolveInventoryType('sales').label, 'typeSales');
+    global.t = {t: (_store, _type, key) => (key === 'typeSales' ? 'Sales' : key)};
+    assert.equal(resolveInventoryType('sales').label, 'Sales');
+    assert.equal(INVENTORY_TYPE_FILTER_OPTIONS[1].label, 'Sales');
+  } finally {
+    global.t = previous;
+  }
+});
+
+test('every pt-BR stock text is filled and accented text is kept', () => {
+  for (const [key, text] of Object.entries(STOCK_TEXT_PT_BR)) {
+    assert.ok(typeof text === 'string' && text.trim().length > 0, key);
+  }
+  assert.equal(STOCK_TEXT_PT_BR.movementTransfer, 'Transferência');
 });

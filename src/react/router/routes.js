@@ -12,6 +12,7 @@ import PurchaseForm from '@controleonline/ui-products/src/react/pages/PurchaseFo
 import MercadoLivreAutoPricingPage from '@controleonline/ui-products/src/react/pages/MercadoLivreAutoPricingPage';
 import MercadoLivreCompetitionPage from '@controleonline/ui-products/src/react/pages/MercadoLivreCompetitionPage';
 import { ALL_PRODUCTS_SENTINEL_ID } from '@controleonline/ui-products/src/react/constants/categorySentinels';
+import { stockText } from '@controleonline/ui-products/src/react/domain/stockText';
 
 const isPosApp = String(app_type || '').toUpperCase() === 'POS';
 const normalizeNumericParam = value => String(value || '').replace(/\D+/g, '') || undefined;
@@ -176,13 +177,13 @@ const ordersRoutes = [
   {
     name: 'InventoriesPage',
     component: Inventories,
-    options: {
+    options: () => ({
       headerShown: true,
       headerBackVisible: true,
-      title: 'Locais de estoque',
+      title: stockText('titleLocations'),
       showCompanyFilter: true,
       companyFilterMode: 'icon',
-    },
+    }),
     initialParams: { store: 'inventories' },
   },
   {
@@ -192,33 +193,33 @@ const ordersRoutes = [
       headerShown: true,
       headerBackVisible: true,
       title: route.params?.inventory?._isNoInventory
-        ? 'Produtos sem local'
-        : `Saldos de estoque · ${route.params?.inventory?.inventory || 'Local'}`,
+        ? stockText('linkProductsWithoutLocation')
+        : stockText('titleBalances', { name: route.params?.inventory?.inventory || stockText('filterLocation') }),
     }),
     initialParams: { store: 'inventories' },
   },
   {
     name: 'InventoryMovements',
     component: InventoryMovements,
-    options: {
+    options: () => ({
       headerShown: true,
       headerBackVisible: true,
-      title: 'Histórico de movimentações',
+      title: stockText('linkMovementHistory'),
       showCompanyFilter: true,
       companyFilterMode: 'icon',
-    },
+    }),
     initialParams: { store: 'inventories' },
   },
   {
     name: 'PurchaseSuggestionsPage',
     component: PurchaseSuggestions,
-    options: {
+    options: () => ({
       headerShown: true,
       headerBackVisible: true,
-      title: 'Sugestões de compra',
+      title: stockText('linkPurchaseSuggestions'),
       showCompanyFilter: true,
       companyFilterMode: 'icon',
-    },
+    }),
     initialParams: { store: 'product_inventories' },
   },
   {

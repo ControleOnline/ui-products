@@ -24,10 +24,7 @@ import {
   resolveInventoryType,
   resolveProductName,
 } from '@controleonline/ui-products/src/react/domain/inventoryStock';
-
-const HELP = 'Saldo de cada produto neste local. Vendas = vendido e ainda não entregue; Pedidos = compras em aberto; '
-  + 'Trânsito = transferências a caminho. No Full, "No Mercado Livre" é o saldo informado pelo marketplace. '
-  + 'Valor que a API não informou aparece como "—".';
+import { tt, useStockTranslations } from '@controleonline/ui-products/src/react/components/stock/i18n';
 
 const readOnly = { sortable: false, filter: false, editable: false };
 
@@ -42,10 +39,11 @@ export default function InventoryDetailPage({ route }) {
   const storeName = isNoInventory ? 'products' : 'product_inventories';
   const navigation = useNavigation();
   const palette = useStockPalette();
+  const messages = useStockTranslations();
   const store = useStore(storeName);
   const { isLoading, totalItems, error } = store.getters;
   const loadedOnce = useLoadedOnce(isLoading);
-  const { inventories, companyId } = useCompanyInventories();
+  const { companyId } = useCompanyInventories();
   const showExternal = isFulfillmentInventory(inventory);
 
   const [toggles, setToggles] = useState({ belowMinimum: false, openSales: false, autoManage: false });
@@ -61,14 +59,14 @@ export default function InventoryDetailPage({ route }) {
         <View style={{ marginRight: 12 }}>
           <StockSecondaryButton
             icon="history"
-            accessibilityLabel="Histórico de movimentações deste local"
+            accessibilityLabel={tt('locationHistory')}
             onPress={() => navigation.navigate('InventoryMovements', { inventoryId: inventory.id, inventoryName: inventory.inventory })}
             palette={palette}
           />
         </View>
       ),
     });
-  }, [inventory?.id, inventory?.inventory, isNoInventory, navigation, palette]);
+  }, [inventory?.id, inventory?.inventory, isNoInventory, messages, navigation, palette]);
 
   const requestParams = useMemo(() => (isNoInventory
     ? { company: companyId, 'defaultOutInventory[exists]': false, 'defaultInInventory[exists]': false, active: 1, 'order[product]': 'ASC' }
@@ -77,22 +75,22 @@ export default function InventoryDetailPage({ route }) {
   const columns = useMemo(() => {
     if (isNoInventory) {
       return [
-        { name: 'product', label: 'Produto', align: 'left', ...readOnly, format: (_v, _c, row) => resolveProductName(row) },
-        { name: 'sku', label: 'SKU', align: 'left', ...readOnly, format: value => value || '—' },
+        { name: 'product', label: tt('colProduct'), align: 'left', ...readOnly, format: (_v, _c, row) => resolveProductName(row) },
+        { name: 'sku', label: tt('colSku'), align: 'left', ...readOnly, format: value => value || '—' },
       ];
     }
     const number = (name, label) => ({ name, label, align: 'right', ...readOnly, format: value => formatQuantity(value) });
     return [
-      { name: 'product', label: 'Produto', align: 'left', ...readOnly, format: value => resolveProductName(value) },
-      number('available', 'Disponível'),
-      ...(showExternal ? [number('externalStock', 'No Mercado Livre')] : []),
-      number('sales', 'Vendas'),
-      number('purchases', 'Pedidos'),
-      number('transit', 'Trânsito'),
-      number('minimum', 'Mínimo'),
-      number('maximum', 'Máximo'),
+      { name: 'product', label: tt('colProduct'), align: 'left', ...readOnly, format: value => resolveProductName(value) },
+      number('available', tt('colAvailable')),
+      ...(showExternal ? [number('externalStock', tt('colExternalStock'))] : []),
+      number('sales', tt('colSales')),
+      number('purchases', tt('colPurchases')),
+      number('transit', tt('colTransit')),
+      number('minimum', tt('colMinimum')),
+      number('maximum', tt('colMaximum')),
     ];
-  }, [isNoInventory, showExternal]);
+  }, [isNoInventory, showExternal, messages]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const withInventory = useCallback(row => ({ ...row, _inventoryIRI: `/inventories/${inventory.id}` }), [inventory?.id]);
 
@@ -103,36 +101,36 @@ export default function InventoryDetailPage({ route }) {
 
   const renderRowActions = useCallback(({ row }) => (
     <View style={{ flexDirection: 'row', gap: 8 }}>
-      <StockSecondaryButton icon="swap-vertical" label="Movimentar" onPress={() => setMovRow(withInventory(row))} palette={palette} />
-      <StockSecondaryButton icon="pencil-outline" accessibilityLabel="Editar saldo" onPress={() => setEditRow(withInventory(row))} palette={palette} />
+      <StockSecondaryButton icon="swap-vertical" label={tt('move')} onPress={() => setMovRow(withInventory(row))} palette={palette} />
+      <StockSecondaryButton icon="pencil-outline" accessibilityLabel={tt('editBalance')} onPress={() => setEditRow(withInventory(row))} palette={palette} />
     </View>
   ), [palette, withInventory]);
 
   const typeLabel = isNoInventory ? null : resolveInventoryType(inventory.type).shortLabel;
-  const count = formatCountLabel({ loading: isLoading || !loadedOnce, error, total: totalItems, singular: 'produto', plural: 'produtos' });
+  const count = formatCountLabel({ loading: isLoading || !loadedOnce, error, total: totalItems, singular: tt('unitProduct'), plural: tt('unitProducts') });
   const anyToggle = Object.values(toggles).some(Boolean);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
       <StockPageHeader
         context={[typeLabel, count].filter(Boolean).join(' · ')}
-        help={HELP}
+        help={tt('balancesHelp')}
         palette={palette}
       />
       {!isNoInventory && (
         <StockFilterBar
           palette={palette}
           toggles={[
-            { key: 'belowMinimum', label: 'Abaixo do mínimo', active: toggles.belowMinimum, onToggle: flip('belowMinimum') },
-            { key: 'openSales', label: 'Com vendas em aberto', active: toggles.openSales, onToggle: flip('openSales') },
-            { key: 'autoManage', label: 'Auto gestão', active: toggles.autoManage, onToggle: flip('autoManage') },
+            { key: 'belowMinimum', label: tt('belowMinimum'), active: toggles.belowMinimum, onToggle: flip('belowMinimum') },
+            { key: 'openSales', label: tt('openSales'), active: toggles.openSales, onToggle: flip('openSales') },
+            { key: 'autoManage', label: tt('autoManage'), active: toggles.autoManage, onToggle: flip('autoManage') },
           ]}
         />
       )}
       {!!error && !isLoading && (
         <StockErrorAlert
-          title="Não foi possível carregar os saldos"
-          message="Confira a conexão e tente de novo. Se continuar, envie os detalhes técnicos ao suporte."
+          title={tt('balancesLoadError')}
+          message={tt('loadErrorHint')}
           details={String(error)}
           onRetry={reload}
           palette={palette}
@@ -141,11 +139,9 @@ export default function InventoryDetailPage({ route }) {
       {loadedOnce && !error && !isLoading && Number(totalItems) === 0 && (
         <StockEmptyState
           icon={isNoInventory ? 'check-circle-outline' : 'archive-outline'}
-          title={isNoInventory ? 'Todos os produtos têm local' : anyToggle ? 'Nenhum produto com estes filtros' : 'Nenhum produto neste local'}
-          message={isNoInventory
-            ? 'Todos os produtos ativos já estão vinculados a um local de estoque.'
-            : anyToggle ? 'Desligue os filtros para ver todos os saldos.' : 'Os saldos aparecem quando um produto entra neste local por compra ou transferência.'}
-          actionLabel={anyToggle ? 'Limpar filtros' : null}
+          title={tt(isNoInventory ? 'noInventoryEmpty' : anyToggle ? 'balancesEmptyFiltered' : 'balancesEmpty')}
+          message={tt(isNoInventory ? 'noInventoryEmptyHint' : anyToggle ? 'balancesEmptyFilteredHint' : 'balancesEmptyHint')}
+          actionLabel={anyToggle ? tt('clearFilters') : null}
           onAction={() => setToggles({ belowMinimum: false, openSales: false, autoManage: false })}
           palette={palette}
         />
@@ -178,8 +174,6 @@ export default function InventoryDetailPage({ route }) {
       <MovementModal
         visible={!!movRow}
         row={movRow}
-        inventories={inventories.filter(inv => inv.id !== inventory.id)}
-        brandColors={palette}
         productInvStore={store}
         currentInventory={inventory}
         onOpenPurchase={params => navigation.navigate('PurchaseFormPage', params)}
@@ -190,7 +184,6 @@ export default function InventoryDetailPage({ route }) {
       <EditStockModal
         visible={!!editRow}
         row={editRow}
-        brandColors={palette}
         productInvStore={store}
         onClose={() => setEditRow(null)}
         onSaved={() => { setEditRow(null); reload(); }}

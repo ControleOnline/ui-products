@@ -24,7 +24,9 @@ const styles = StyleSheet.create({
   selectValue: { flex: 1, fontSize: 14 },
   chip: { minHeight: 32, borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 4 },
   chipText: { fontSize: 13, fontWeight: '600' },
-  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.45)', justifyContent: 'flex-end' },
+  sheetBackdrop: { flex: 1, justifyContent: 'flex-end' },
+  // Dim layer painted with the theme text token at render time (no color math on CSS variables).
+  sheetDim: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.45 },
   sheetBackdropCentered: { justifyContent: 'center', alignItems: 'center' },
   sheet: { borderTopLeftRadius: 12, borderTopRightRadius: 12, paddingVertical: 8, maxHeight: '70%' },
   sheetCentered: { borderRadius: 12, width: 360, maxWidth: '92%' },
@@ -61,7 +63,7 @@ const styles = StyleSheet.create({
   selectionFooterRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
   selectionSummary: { flex: 1, fontSize: 13, minWidth: 180 },
   toast: { position: 'absolute', left: 16, right: 16, bottom: 88, borderRadius: 8, paddingHorizontal: 16, paddingVertical: 12 },
-  toastText: { fontSize: 14, fontWeight: '600', color: '#FFFFFF' },
+  toastText: { fontSize: 14, fontWeight: '600' },
 });
 
 export default styles;
