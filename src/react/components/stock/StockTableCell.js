@@ -1,16 +1,30 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { Text } from 'react-native';
 import { buildStockColumn, resolveStockCellText } from '../../domain/stockColumns';
 
-// Same size/weight as DefaultInput's read text, so these cells match the other DefaultTable grids.
-const StockTextCell = ({ row, column }) => (
-  <Text
-    numberOfLines={1}
-    style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: '600', color: column?.cellColor || undefined, textAlign: column?.align === 'right' ? 'right' : 'left' }}
-  >
-    {resolveStockCellText(column, row)}
-  </Text>
+// DefaultTable re-renders its header when the column list changes, but the grid rows keep the column
+// objects of their first render (no dates/locations and untranslated texts on desktop — QA on
+// ui-products#76). Cells read the current column through this context instead; pages wrap the
+// DefaultTable with <StockColumnsProvider columns={columns}>.
+const StockColumnsContext = createContext(null);
+
+export const StockColumnsProvider = ({ columns, children }) => (
+  <StockColumnsContext.Provider value={columns}>{children}</StockColumnsContext.Provider>
 );
+
+// Same size/weight as DefaultInput's read text, so these cells match the other DefaultTable grids.
+const StockTextCell = ({ row, column }) => {
+  const columns = useContext(StockColumnsContext);
+  const live = (Array.isArray(columns) && columns.find(item => item.name === column?.name)) || column;
+  return (
+    <Text
+      numberOfLines={1}
+      style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: '600', color: live?.cellColor || undefined, textAlign: live?.align === 'right' ? 'right' : 'left' }}
+    >
+      {resolveStockCellText(live, row)}
+    </Text>
+  );
+};
 
 /** Read-only stock column drawn by StockTextCell (see domain/stockColumns for why). */
 export const stockColumn = (name, label, cellText, { align = 'left', palette = null } = {}) =>

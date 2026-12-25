@@ -6,18 +6,23 @@ import { resolveThemePalette } from '@controleonline/ui-layout/src/styles/brandi
 import { colors } from '@controleonline/ui-layout/src/styles/colors';
 import styles from './InventoryForm.styles';
 import { INVENTORY_TYPES, isKnownInventoryType } from '../domain/inventoryStock';
+import { useStockTranslations } from './stock/i18n';
 
 // Below this width the Tipo options use a 2-column grid; at or above it they share one row (ui-products#78).
 const WIDE_BREAKPOINT = 768;
 
 // Order and labels approved by Design/UX (ui-products#78), from the single type map of the domain
 // (ui-products#79). No per-type color here: only theme tokens.
-const TYPE_OPTIONS = INVENTORY_TYPES.map(type => ({ key: type.value, label: type.label, icon: type.icon, help: type.help }));
+// The entries themselves, not copies: `label`/`help` are translation getters, and copying them at module
+// load froze the raw keys ("typeInternal") before the translations arrived (QA on ui-products#76).
+const TYPE_OPTIONS = INVENTORY_TYPES;
 
 const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) => {
   const inventoriesStore = useStore('inventories');
   const peopleStore = useStore('people');
   const themeStore = useStore('theme');
+  // Re-render when the translations of the type options arrive (their texts are read on render).
+  useStockTranslations();
   const { currentCompany } = peopleStore.getters;
   const { colors: themeColors } = themeStore.getters;
   const { width } = useWindowDimensions();
@@ -90,9 +95,9 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
     const step = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 0;
     if (!step || saving) return;
     event.preventDefault?.();
-    const index = TYPE_OPTIONS.findIndex(opt => opt.key === type);
+    const index = TYPE_OPTIONS.findIndex(opt => opt.value === type);
     const next = TYPE_OPTIONS[(index + step + TYPE_OPTIONS.length) % TYPE_OPTIONS.length];
-    setType(next.key);
+    setType(next.value);
   };
 
   return (
@@ -161,7 +166,7 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
         {helpOpen && (
           <View style={[styles.helpBox, { backgroundColor: palette.background, borderColor: palette.border }]}>
             {TYPE_OPTIONS.map(opt => (
-              <Text key={opt.key} style={[styles.helpText, { color: palette.textSecondary }]}>
+              <Text key={opt.value} style={[styles.helpText, { color: palette.textSecondary }]}>
                 <Text style={[styles.helpTextStrong, { color: palette.text }]}>{opt.label}: </Text>
                 {opt.help}
               </Text>
@@ -177,10 +182,10 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
           onKeyDown={handleTypeKeyDown}
         >
           {TYPE_OPTIONS.map(opt => {
-            const active = type === opt.key;
+            const active = type === opt.value;
             return (
               <TouchableOpacity
-                key={opt.key}
+                key={opt.value}
                 style={[
                   styles.typeOption,
                   wide ? styles.typeOptionWide : styles.typeOptionCompact,
@@ -188,7 +193,7 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
                   active && [styles.typeOptionActive, { borderColor: palette.primary, backgroundColor: selectedBackground }],
                   saving && styles.typeOptionDisabled,
                 ]}
-                onPress={() => { setType(opt.key); setErrors(prev => ({ ...prev, type: undefined })); }}
+                onPress={() => { setType(opt.value); setErrors(prev => ({ ...prev, type: undefined })); }}
                 disabled={saving}
                 activeOpacity={0.75}
                 accessibilityRole="radio"

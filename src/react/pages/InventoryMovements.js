@@ -7,10 +7,10 @@ import StateStore from '@controleonline/ui-common/src/react/components/StateStor
 import StockFilterBar from '@controleonline/ui-products/src/react/components/stock/StockFilterBar';
 import MovementCard from '@controleonline/ui-products/src/react/components/stock/MovementCard';
 import useStockPalette from '@controleonline/ui-products/src/react/components/stock/useStockPalette';
-import { stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
+import { StockColumnsProvider, stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
 import useMovementOrders from '@controleonline/ui-products/src/react/components/stock/useMovementOrders';
 import useCompanyInventories from '@controleonline/ui-products/src/react/components/stock/useCompanyInventories';
-import { StockEmptyState, StockErrorAlert, StockPageHeader, formatCountLabel, stockGridStyle, useLoadedOnce } from '@controleonline/ui-products/src/react/components/stock/StockUi';
+import { StockEmptyState, StockErrorAlert, StockPageHeader, formatCountLabel, StockGridArea, useLoadedOnce } from '@controleonline/ui-products/src/react/components/stock/StockUi';
 import { tt, useStockTranslations } from '@controleonline/ui-products/src/react/components/stock/i18n';
 import {
   MOVEMENT_DIRECTION_OPTIONS,
@@ -139,26 +139,28 @@ export default function InventoryMovementsPage({ route }) {
           palette={palette}
         />
       )}
-      <View style={stockGridStyle(hideGrid)}>
-        <DefaultTable
-          storeName={STORE}
-          presentationColumns={columns}
-          requestParams={requestParams}
-          renderCard={renderCard}
-          initialViewMode="table"
-          paginationMode="pages"
-          pageSize={20}
-          add={false}
-          showSearch={false}
-          showColumnFiltersButton={false}
-          showRowActions={false}
-          showAdministrativeTools={false}
-          showTotalItemsInFooter={false}
-          summary={false}
-          accentColor={palette.primary}
-          visibleColumnsPreferenceKey="inventory-movements:v3"
-        />
-      </View>
+      <StockGridArea hidden={hideGrid}>
+        <StockColumnsProvider columns={columns}>
+          <DefaultTable
+            storeName={STORE}
+            presentationColumns={columns}
+            requestParams={requestParams}
+            renderCard={renderCard}
+            initialViewMode="table"
+            paginationMode="pages"
+            pageSize={20}
+            add={false}
+            showSearch={false}
+            showColumnFiltersButton={false}
+            showRowActions={false}
+            showAdministrativeTools={false}
+            showTotalItemsInFooter={false}
+            summary={false}
+            accentColor={palette.primary}
+            visibleColumnsPreferenceKey="inventory-movements:v3"
+          />
+        </StockColumnsProvider>
+      </StockGridArea>
     </SafeAreaView>
   );
 }

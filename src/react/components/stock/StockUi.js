@@ -147,7 +147,12 @@ export const useLoadedOnce = isLoading => {
 };
 
 // The empty/error card replaces the grid, so the screen shows a single empty state (prototype of
-// ui-products#76). DefaultTable stays mounted (only hidden) because in autoMode it owns the request.
-const GRID_VISIBLE = { flex: 1 };
+// ui-products#76). DefaultTable stays mounted (only hidden) because in autoMode it owns the request; the
+// outer view keeps the flex space so footers below the grid stay at the bottom.
+const GRID_AREA = { flex: 1 };
 const GRID_HIDDEN = { flex: 1, display: 'none' };
-export const stockGridStyle = hidden => (hidden ? GRID_HIDDEN : GRID_VISIBLE);
+export const StockGridArea = ({ hidden = false, children }) => (
+  <View style={GRID_AREA}>
+    <View style={hidden ? GRID_HIDDEN : GRID_AREA}>{children}</View>
+  </View>
+);

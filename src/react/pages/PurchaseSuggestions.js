@@ -9,7 +9,7 @@ import PrintButton from '@controleonline/ui-orders/src/react/components/PrintBut
 import StockFilterBar from '@controleonline/ui-products/src/react/components/stock/StockFilterBar';
 import SuggestionCard from '@controleonline/ui-products/src/react/components/stock/SuggestionCard';
 import useStockPalette from '@controleonline/ui-products/src/react/components/stock/useStockPalette';
-import { stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
+import { StockColumnsProvider, stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
 import usePurchaseSuggestions from '@controleonline/ui-products/src/react/components/stock/usePurchaseSuggestions';
 import {
   StockEmptyState,
@@ -19,7 +19,7 @@ import {
   StockSecondaryButton,
   StockToast,
   formatCountLabel,
-  stockGridStyle,
+  StockGridArea,
 } from '@controleonline/ui-products/src/react/components/stock/StockUi';
 import uiStyles from '@controleonline/ui-products/src/react/components/stock/stockUi.styles';
 import { buildPurchaseItems, toIsoDate } from '@controleonline/ui-products/src/react/domain/autoManage';
@@ -206,33 +206,35 @@ export default function PurchaseSuggestionsPage() {
           palette={palette}
         />
       )}
-      <View style={stockGridStyle(showEmpty)}>
+      <StockGridArea hidden={showEmpty}>
         {!error && (
-          <DefaultTable
-            storeName={STORE}
-            data={rows}
-            isLoading={loading}
-            onRefresh={() => reload()}
-            presentationColumns={columns}
-            renderCard={renderCard}
-            onRowPress={toggleRow}
-            rowActionsComponent={renderRowActions}
-            pinRowActions={false}
-            rowActionsWidth={150}
-            initialViewMode="table"
-            paginationMode="pages"
-            pageSize={20}
-            add={false}
-            showSearch={false}
-            showColumnFiltersButton={false}
-            showAdministrativeTools={false}
-            showTotalItemsInFooter={false}
-            summary={false}
-            accentColor={palette.primary}
-            visibleColumnsPreferenceKey="purchase-suggestions:v3"
-          />
+          <StockColumnsProvider columns={columns}>
+            <DefaultTable
+              storeName={STORE}
+              data={rows}
+              isLoading={loading}
+              onRefresh={() => reload()}
+              presentationColumns={columns}
+              renderCard={renderCard}
+              onRowPress={toggleRow}
+              rowActionsComponent={renderRowActions}
+              pinRowActions={false}
+              rowActionsWidth={150}
+              initialViewMode="table"
+              paginationMode="pages"
+              pageSize={20}
+              add={false}
+              showSearch={false}
+              showColumnFiltersButton={false}
+              showAdministrativeTools={false}
+              showTotalItemsInFooter={false}
+              summary={false}
+              accentColor={palette.primary}
+              visibleColumnsPreferenceKey="purchase-suggestions:v3"
+            />
+          </StockColumnsProvider>
         )}
-      </View>
+      </StockGridArea>
       <View style={[uiStyles.selectionFooter, { borderTopColor: palette.border, backgroundColor: palette.surface }]}>
         <View style={uiStyles.selectionFooterRow}>
           <Text style={[uiStyles.selectionSummary, { color: palette.text }]}>
