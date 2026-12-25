@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Modal, ScrollView, Text, TouchableOpacity, TouchableWithoutFeedback, View, useWindowDimensions } from 'react-native';
+import { Modal, ScrollView, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View, useWindowDimensions } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import styles from './stockUi.styles';
 
@@ -58,9 +58,9 @@ const ToggleChip = ({ toggle, palette }) => (
 /**
  * One filter bar for the four stock screens: required choices are labelled dropdowns
  * (Local, Tipo, Período, Fornecedor…), on/off filters are chips. On the phone a non-default
- * choice also shows as a removable chip.
+ * choice also shows as a removable chip. `search` (optional) adds a text field before the dropdowns.
  */
-export default function StockFilterBar({ selects = [], toggles = [], palette }) {
+export default function StockFilterBar({ selects = [], toggles = [], search = null, palette }) {
   const { width } = useWindowDimensions();
   const compact = width <= COMPACT_BREAKPOINT;
   const [openKey, setOpenKey] = useState(null);
@@ -70,6 +70,28 @@ export default function StockFilterBar({ selects = [], toggles = [], palette }) 
   return (
     <View style={[styles.filterBar, { backgroundColor: palette.surface }]}>
       <View style={styles.filterRow}>
+        {!!search && (
+          <View style={[styles.selectWrap, { maxWidth: 360, flexBasis: 220 }]}>
+            <Text style={[styles.selectLabel, { color: palette.textSecondary }]}>{search.label || 'Buscar'}</Text>
+            <View style={[styles.selectButton, { borderColor: palette.border, backgroundColor: palette.surface }]}>
+              <MaterialCommunityIcons name="magnify" size={18} color={palette.textSecondary} />
+              <TextInput
+                style={[styles.selectValue, { color: palette.text, paddingVertical: 8 }]}
+                value={search.value}
+                onChangeText={search.onChange}
+                placeholder={search.placeholder}
+                placeholderTextColor={palette.textSecondary}
+                accessibilityLabel={search.label || 'Buscar'}
+                autoCorrect={false}
+              />
+              {!!search.value && (
+                <TouchableOpacity onPress={() => search.onChange('')} accessibilityRole="button" accessibilityLabel="Limpar busca">
+                  <MaterialCommunityIcons name="close" size={16} color={palette.textSecondary} />
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        )}
         {selects.map(select => (
           <View key={select.key} style={styles.selectWrap}>
             <Text style={[styles.selectLabel, { color: palette.textSecondary }]}>{select.label}</Text>

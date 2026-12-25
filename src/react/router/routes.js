@@ -7,6 +7,7 @@ import Inventories from '@controleonline/ui-products/src/react/pages/Inventories
 import InventoryDetail from '@controleonline/ui-products/src/react/pages/InventoryDetail';
 import InventoryMovements from '@controleonline/ui-products/src/react/pages/InventoryMovements';
 import PurchaseSuggestions from '@controleonline/ui-products/src/react/pages/PurchaseSuggestions';
+import FullSuggestions from '@controleonline/ui-products/src/react/pages/FullSuggestions';
 import PurchaseForm from '@controleonline/ui-products/src/react/pages/PurchaseForm';
 import MercadoLivreAutoPricingPage from '@controleonline/ui-products/src/react/pages/MercadoLivreAutoPricingPage';
 import MercadoLivreCompetitionPage from '@controleonline/ui-products/src/react/pages/MercadoLivreCompetitionPage';
@@ -215,6 +216,18 @@ const ordersRoutes = [
       headerShown: true,
       headerBackVisible: true,
       title: 'Sugestões de compra',
+      showCompanyFilter: true,
+      companyFilterMode: 'icon',
+    },
+    initialParams: { store: 'product_inventories' },
+  },
+  {
+    name: 'FullSuggestionsPage',
+    component: FullSuggestions,
+    options: {
+      headerShown: true,
+      headerBackVisible: true,
+      title: 'Sugestão do Full',
       showCompanyFilter: true,
       companyFilterMode: 'icon',
     },

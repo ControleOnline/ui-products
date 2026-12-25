@@ -97,6 +97,7 @@ export default function InventoriesPage() {
   const transferTitle = historyTitle('tab_transfer', 'Transferências');
   const links = [
     { key: 'suggestions', icon: 'cart-arrow-down', label: 'Sugestões de compra', onPress: () => navigation.navigate('PurchaseSuggestionsPage') },
+    { key: 'full', icon: 'truck-fast-outline', label: 'Sugestão do Full', onPress: () => navigation.navigate('FullSuggestionsPage') },
     { key: 'history', icon: 'history', label: 'Histórico de movimentações', onPress: () => navigation.navigate('InventoryMovements') },
     { key: 'loss', icon: 'alert-circle-outline', label: lossTitle, onPress: () => navigation.navigate('OrderHistoryPage', { orderTypeFilter: 'loss', historyTitle: lossTitle }) },
     { key: 'transfer', icon: 'swap-horizontal', label: transferTitle, onPress: () => navigation.navigate('OrderHistoryPage', { orderTypeFilter: 'transfer', historyTitle: transferTitle }) },
