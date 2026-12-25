@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import styles from './stockUi.styles';
+import { tt } from './i18n';
 
 /**
  * White header under the navigation title: one context line (location, count) and the "?" button
@@ -23,7 +24,7 @@ export const StockPageHeader = ({ title, context, help, palette, actions = null 
               style={[styles.helpButton, { borderColor: palette.border }]}
               onPress={() => setHelpOpen(open => !open)}
               accessibilityRole="button"
-              accessibilityLabel="Ajuda sobre esta tela"
+              accessibilityLabel={tt('helpButton')}
               accessibilityState={{ expanded: helpOpen }}
             >
               <MaterialCommunityIcons name="help" size={16} color={palette.textSecondary} />
@@ -86,10 +87,10 @@ export const StockErrorAlert = ({ title, message, details, onRetry, palette }) =
       </View>
       {!!message && <Text style={[styles.alertText, { color: palette.textSecondary }]}>{message}</Text>}
       <View style={styles.alertActions}>
-        {!!onRetry && <StockSecondaryButton label="Tentar novamente" icon="refresh" onPress={onRetry} palette={palette} />}
+        {!!onRetry && <StockSecondaryButton label={tt('retry')} icon="refresh" onPress={onRetry} palette={palette} />}
         {!!details && (
           <TouchableOpacity onPress={() => setShowDetails(open => !open)} accessibilityRole="button" accessibilityState={{ expanded: showDetails }}>
-            <Text style={[styles.linkText, { color: palette.textSecondary }]}>Detalhes técnicos</Text>
+            <Text style={[styles.linkText, { color: palette.textSecondary }]}>{tt('technicalDetails')}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -108,15 +109,18 @@ export const StockToast = ({ message, palette, onHide }) => {
   if (!message) return null;
   return (
     <View style={[styles.toast, { backgroundColor: palette.text }]} accessibilityLiveRegion="polite">
-      <Text style={styles.toastText}>{message}</Text>
+      <Text style={[styles.toastText, { color: palette.surface }]}>{message}</Text>
     </View>
   );
 };
 
-/** "Carregando…" while the request runs, otherwise the API totalItems; nothing on error. */
+/**
+ * "Carregando…" while the request runs, otherwise the API totalItems; nothing on error.
+ * `singular`/`plural` are already translated unit words.
+ */
 export const formatCountLabel = ({ loading, error, total, singular, plural }) => {
   if (error) return '';
-  if (loading) return 'Carregando…';
+  if (loading) return tt('loading');
   const n = Number(total) || 0;
   return `${n.toLocaleString('pt-BR')} ${n === 1 ? singular : plural}`;
 };

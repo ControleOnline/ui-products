@@ -1,6 +1,8 @@
 // Stock/price auto management helpers (ControleOnline/api-platform-products#27, ui-products#42).
 // Pure functions: the screens only render what these return.
 
+import { stockText } from './stockText.js';
+
 export const MIN_MARGIN_PCT = 20;
 
 const toNumber = value => {
@@ -98,7 +100,7 @@ export const normalizeSuggestionGroups = response => {
       return {
         key: group?.supplier_id ? String(group.supplier_id) : 'none',
         supplierId: group?.supplier_id ? String(group.supplier_id) : null,
-        supplierName: group?.supplier_name || 'Sem fornecedor',
+        supplierName: group?.supplier_name || stockText('noSupplier'),
         totalProfit: toNumber(group?.total_profit) || 0,
         neededCount: rows.filter(r => r.needed > 0).length,
         rows,

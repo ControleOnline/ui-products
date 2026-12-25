@@ -27,22 +27,21 @@ import {
   useLoadedOnce,
 } from '@controleonline/ui-products/src/react/components/stock/StockUi';
 import { INVENTORY_TYPE_FILTER_OPTIONS, resolveInventoryDefaultMarks } from '@controleonline/ui-products/src/react/domain/inventoryStock';
+import { tt, useStockTranslations } from '@controleonline/ui-products/src/react/components/stock/i18n';
 import { styles, inlineStyle_223_8 } from './Inventories.styles';
 
 /* Sentinel para produtos sem local de estoque */
 export const NO_INVENTORY_SENTINEL = {
   id: '__no_inventory__',
   '@id': '__no_inventory__',
-  inventory: 'Sem Local',
+  // Display name only; the balances screen reads `_isNoInventory`, never this text.
+  get inventory() { return tt('noLocation'); },
   type: null,
   _isNoInventory: true,
 };
 
 const STORE = 'inventories';
 const COMPACT_BREAKPOINT = 768;
-const HELP = 'Locais onde o estoque fica guardado. O tipo define o uso: Vendas e Interno contam como estoque próprio, '
-  + 'Consignação e Avariado ficam separados, e Full (marketplace) é o depósito do Mercado Livre, só informativo. '
-  + '"Padrão de entrada" e "Padrão de saída" não são tipos: marcam o local que algum produto usa como padrão.';
 const readOnly = { sortable: false, filter: false, editable: false };
 
 // Table cells only receive {row, column}; palette and default marks come through this context so the
@@ -72,6 +71,7 @@ export default function InventoriesPage() {
   const { width } = useWindowDimensions();
   const compact = width <= COMPACT_BREAKPOINT;
   const palette = useStockPalette();
+  const messages = useStockTranslations();
   const store = useStore(STORE);
   const { isLoading, totalItems, error, items } = store.getters;
   const loadedOnce = useLoadedOnce(isLoading);
@@ -92,7 +92,7 @@ export default function InventoriesPage() {
   const closeModal = () => { setModalVisible(false); setSelected(null); };
   const handleSaved = () => {
     closeModal();
-    setToast('Local salvo.');
+    setToast(tt('locationSaved'));
     setTotalsVersion(v => v + 1);
     store.actions.setReload?.(true);
   };
@@ -107,11 +107,11 @@ export default function InventoriesPage() {
   const totalsRef = useRef(totals);
   totalsRef.current = totals;
   const columns = useMemo(() => [
-    { name: 'inventory', label: 'Local', align: 'left', ...readOnly },
-    { name: 'type', label: 'Tipo', align: 'left', ...readOnly, cellComponent: TypeCell },
-    { name: 'products', label: 'Produtos', align: 'right', ...readOnly, format: (_v, _c, row) => formatProductTotal(totalsRef.current[String(row?.id)]) },
-    { name: 'defaultMarks', label: 'Padrão', align: 'left', ...readOnly, cellComponent: DefaultMarksCell },
-  ], []);
+    { name: 'inventory', label: tt('colLocation'), align: 'left', ...readOnly },
+    { name: 'type', label: tt('colType'), align: 'left', ...readOnly, cellComponent: TypeCell },
+    { name: 'products', label: tt('colProducts'), align: 'right', ...readOnly, format: (_v, _c, row) => formatProductTotal(totalsRef.current[String(row?.id)]) },
+    { name: 'defaultMarks', label: tt('colDefault'), align: 'left', ...readOnly, cellComponent: DefaultMarksCell },
+  ], [messages]); // eslint-disable-line react-hooks/exhaustive-deps
   const cellsContext = useMemo(() => ({ palette, marks: defaultMarks }), [palette, defaultMarks]);
 
   const renderCard = useCallback(({ item }) => (
@@ -125,21 +125,21 @@ export default function InventoriesPage() {
   ), [defaultMarks, openDetail, palette, totals]);
 
   const renderRowActions = useCallback(({ row }) => (
-    <StockSecondaryButton icon="pencil-outline" label="Editar" onPress={() => openEdit(row)} palette={palette} />
+    <StockSecondaryButton icon="pencil-outline" label={tt('edit')} onPress={() => openEdit(row)} palette={palette} />
   ), [openEdit, palette]);
 
-  const lossTitle = historyTitle('tab_loss', 'Perdas');
-  const transferTitle = historyTitle('tab_transfer', 'Transferências');
+  const lossTitle = historyTitle('tab_loss', tt('losses'));
+  const transferTitle = historyTitle('tab_transfer', tt('transfers'));
   const links = [
-    { key: 'suggestions', icon: 'cart-arrow-down', label: 'Sugestões de compra', onPress: () => navigation.navigate('PurchaseSuggestionsPage') },
-    { key: 'full', icon: 'truck-fast-outline', label: 'Sugestão do Full', onPress: () => navigation.navigate('FullSuggestionsPage') },
-    { key: 'history', icon: 'history', label: 'Histórico de movimentações', onPress: () => navigation.navigate('InventoryMovements') },
+    { key: 'suggestions', icon: 'cart-arrow-down', label: tt('linkPurchaseSuggestions'), onPress: () => navigation.navigate('PurchaseSuggestionsPage') },
+    { key: 'full', icon: 'truck-fast-outline', label: tt('linkFullSuggestion'), onPress: () => navigation.navigate('FullSuggestionsPage') },
+    { key: 'history', icon: 'history', label: tt('linkMovementHistory'), onPress: () => navigation.navigate('InventoryMovements') },
     { key: 'loss', icon: 'alert-circle-outline', label: lossTitle, onPress: () => navigation.navigate('OrderHistoryPage', { orderTypeFilter: 'loss', historyTitle: lossTitle }) },
     { key: 'transfer', icon: 'swap-horizontal', label: transferTitle, onPress: () => navigation.navigate('OrderHistoryPage', { orderTypeFilter: 'transfer', historyTitle: transferTitle }) },
-    { key: 'none', icon: 'archive-off-outline', label: 'Produtos sem local', onPress: () => openDetail(NO_INVENTORY_SENTINEL) },
+    { key: 'none', icon: 'archive-off-outline', label: tt('linkProductsWithoutLocation'), onPress: () => openDetail(NO_INVENTORY_SENTINEL) },
   ];
 
-  const count = formatCountLabel({ loading: isLoading || !loadedOnce, error, total: totalItems, singular: 'local', plural: 'locais' });
+  const count = formatCountLabel({ loading: isLoading || !loadedOnce, error, total: totalItems, singular: tt('unitLocation'), plural: tt('unitLocations') });
   const saveButton = (
     <TouchableOpacity
       key="save"
@@ -147,12 +147,12 @@ export default function InventoriesPage() {
       onPress={() => formRef.current?.submit()}
       accessibilityRole="button"
     >
-      <Text style={[styles.modalSaveButtonText, { color: palette.buttonText }]}>Salvar</Text>
+      <Text style={[styles.modalSaveButtonText, { color: palette.buttonText }]}>{tt('save')}</Text>
     </TouchableOpacity>
   );
   const cancelButton = (
-    <TouchableOpacity key="cancel" style={[styles.modalCancelButton, compact && { flex: 0, width: '100%' }]} onPress={closeModal} accessibilityRole="button">
-      <Text style={styles.modalCancelButtonText}>Cancelar</Text>
+    <TouchableOpacity key="cancel" style={[styles.modalCancelButton, { borderColor: palette.border }, compact && { flex: 0, width: '100%' }]} onPress={closeModal} accessibilityRole="button">
+      <Text style={[styles.modalCancelButtonText, { color: palette.textSecondary }]}>{tt('cancel')}</Text>
     </TouchableOpacity>
   );
 
@@ -160,9 +160,9 @@ export default function InventoriesPage() {
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
       <StockPageHeader
         context={count}
-        help={HELP}
+        help={tt('locationsHelp')}
         palette={palette}
-        actions={!compact ? <StockPrimaryButton icon="plus" label="Novo local" onPress={openCreate} palette={palette} /> : null}
+        actions={!compact ? <StockPrimaryButton icon="plus" label={tt('newLocation')} onPress={openCreate} palette={palette} /> : null}
       />
       <ScrollView
         horizontal
@@ -175,13 +175,13 @@ export default function InventoriesPage() {
       <StockFilterBar
         palette={palette}
         selects={[
-          { key: 'type', label: 'Tipo', value: typeFilter, defaultValue: '', options: INVENTORY_TYPE_FILTER_OPTIONS, onChange: setTypeFilter },
+          { key: 'type', label: tt('filterType'), value: typeFilter, defaultValue: '', options: INVENTORY_TYPE_FILTER_OPTIONS, onChange: setTypeFilter },
         ]}
       />
       {!!error && !isLoading && (
         <StockErrorAlert
-          title="Não foi possível carregar os locais"
-          message="Confira a conexão e tente de novo. Se continuar, envie os detalhes técnicos ao suporte."
+          title={tt('locationsLoadError')}
+          message={tt('loadErrorHint')}
           details={String(error)}
           onRetry={() => store.actions.setReload?.(true)}
           palette={palette}
@@ -190,9 +190,9 @@ export default function InventoriesPage() {
       {loadedOnce && !error && !isLoading && Number(totalItems) === 0 && !!typeFilter && (
         <StockEmptyState
           icon="filter-off-outline"
-          title="Nenhum local deste tipo"
-          message="Troque o tipo no filtro ou veja todos os locais."
-          actionLabel="Ver todos os tipos"
+          title={tt('locationsEmptyType')}
+          message={tt('locationsEmptyTypeHint')}
+          actionLabel={tt('showAllTypes')}
           onAction={() => setTypeFilter('')}
           palette={palette}
         />
@@ -200,9 +200,9 @@ export default function InventoriesPage() {
       {loadedOnce && !error && !isLoading && Number(totalItems) === 0 && !typeFilter && (
         <StockEmptyState
           icon="warehouse"
-          title="Nenhum local de estoque"
-          message="Crie o primeiro local para controlar os saldos."
-          actionLabel="Novo local"
+          title={tt('locationsEmpty')}
+          message={tt('locationsEmptyHint')}
+          actionLabel={tt('newLocation')}
           onAction={openCreate}
           palette={palette}
         />
@@ -236,14 +236,14 @@ export default function InventoriesPage() {
       </View>
       {compact && (
         <View style={{ padding: 16, backgroundColor: palette.surface }}>
-          <StockPrimaryButton icon="plus" label="Novo local" onPress={openCreate} palette={palette} />
+          <StockPrimaryButton icon="plus" label={tt('newLocation')} onPress={openCreate} palette={palette} />
         </View>
       )}
       <AnimatedModal visible={modalVisible} onRequestClose={closeModal} style={inlineStyle_223_8}>
-        <View style={styles.modalContainer}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{selected ? 'Editar local' : 'Novo local'}</Text>
-            <TouchableOpacity onPress={closeModal} style={styles.headerCloseButton} accessibilityRole="button" accessibilityLabel="Fechar">
+        <View style={[styles.modalContainer, { backgroundColor: palette.surface }]}>
+          <View style={[styles.modalHeader, { borderBottomColor: palette.border }]}>
+            <Text style={[styles.modalTitle, { color: palette.text }]}>{tt(selected ? 'editLocation' : 'newLocation')}</Text>
+            <TouchableOpacity onPress={closeModal} style={[styles.headerCloseButton, { backgroundColor: palette.background }]} accessibilityRole="button" accessibilityLabel={tt('close')}>
               <MaterialCommunityIcons name="close" size={18} color={palette.textSecondary} />
             </TouchableOpacity>
           </View>
@@ -253,7 +253,7 @@ export default function InventoriesPage() {
             </View>
           </ScrollView>
           {/* Phone: Salvar on top, full width; desktop: Cancelar on the left, Salvar on the right. */}
-          <View style={[styles.modalFooter, compact && { flexDirection: 'column' }]}>
+          <View style={[styles.modalFooter, { borderTopColor: palette.border }, compact && { flexDirection: 'column' }]}>
             {compact ? [saveButton, cancelButton] : [cancelButton, saveButton]}
           </View>
         </View>

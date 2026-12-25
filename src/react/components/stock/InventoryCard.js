@@ -3,12 +3,13 @@ import { Text, TouchableOpacity, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StockBadge } from './StockUi';
 import styles from './stockUi.styles';
+import { tt, stockCountText } from './i18n';
 import { resolveInventoryDefaultMarks, resolveInventoryType } from '../../domain/inventoryStock';
 
 export const formatProductTotal = total => {
-  if (total === undefined) return 'Contando produtos…';
-  if (total === null) return 'Total indisponível';
-  return `${total.toLocaleString('pt-BR')} ${total === 1 ? 'produto' : 'produtos'}`;
+  if (total === undefined) return tt('countingProducts');
+  if (total === null) return tt('totalUnavailable');
+  return stockCountText(total, 'unitProduct', 'unitProducts');
 };
 
 /** Type badge of a location (ui-products#79): text badge, dashed "Sem tipo" when the type is unknown. */
@@ -32,7 +33,7 @@ export const InventoryDefaultMarks = ({ counts, palette }) => {
 export default function InventoryCard({ inventory, total, defaultCounts, palette, onOpen }) {
   const type = resolveInventoryType(inventory?.type);
   return (
-    <TouchableOpacity style={styles.card} onPress={onOpen} accessibilityRole="button" accessibilityLabel={`Abrir saldos de ${inventory?.inventory}`}>
+    <TouchableOpacity style={styles.card} onPress={onOpen} accessibilityRole="button" accessibilityLabel={tt('openBalancesOf', { name: inventory?.inventory })}>
       <View style={styles.cardTopRow}>
         <MaterialCommunityIcons name={type.icon} size={22} color={palette.tones[type.tone] || palette.textSecondary} />
         <Text style={[styles.cardTitle, { color: palette.text }]} numberOfLines={2}>{inventory?.inventory}</Text>

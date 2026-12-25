@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal, ScrollView, Text, TextInput, TouchableOpacity, TouchableWithoutFeedback, View, useWindowDimensions } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import styles from './stockUi.styles';
+import { tt } from './i18n';
 
 const COMPACT_BREAKPOINT = 768;
 
@@ -13,6 +14,7 @@ const SelectSheet = ({ select, onClose, palette, compact }) => (
   <Modal transparent visible animationType="fade" onRequestClose={onClose}>
     <TouchableWithoutFeedback onPress={onClose}>
       <View style={[styles.sheetBackdrop, !compact && styles.sheetBackdropCentered]}>
+        <View style={[styles.sheetDim, { backgroundColor: palette.text }]} pointerEvents="none" />
         <TouchableWithoutFeedback>
           <View style={[styles.sheet, !compact && styles.sheetCentered, { backgroundColor: palette.surface }]}>
             <Text style={[styles.sheetTitle, { color: palette.text }]}>{select.label}</Text>
@@ -72,7 +74,7 @@ export default function StockFilterBar({ selects = [], toggles = [], search = nu
       <View style={styles.filterRow}>
         {!!search && (
           <View style={[styles.selectWrap, { maxWidth: 360, flexBasis: 220 }]}>
-            <Text style={[styles.selectLabel, { color: palette.textSecondary }]}>{search.label || 'Buscar'}</Text>
+            <Text style={[styles.selectLabel, { color: palette.textSecondary }]}>{search.label || tt('search')}</Text>
             <View style={[styles.selectButton, { borderColor: palette.border, backgroundColor: palette.surface }]}>
               <MaterialCommunityIcons name="magnify" size={18} color={palette.textSecondary} />
               <TextInput
@@ -81,11 +83,11 @@ export default function StockFilterBar({ selects = [], toggles = [], search = nu
                 onChangeText={search.onChange}
                 placeholder={search.placeholder}
                 placeholderTextColor={palette.textSecondary}
-                accessibilityLabel={search.label || 'Buscar'}
+                accessibilityLabel={search.label || tt('search')}
                 autoCorrect={false}
               />
               {!!search.value && (
-                <TouchableOpacity onPress={() => search.onChange('')} accessibilityRole="button" accessibilityLabel="Limpar busca">
+                <TouchableOpacity onPress={() => search.onChange('')} accessibilityRole="button" accessibilityLabel={tt('clearSearch')}>
                   <MaterialCommunityIcons name="close" size={16} color={palette.textSecondary} />
                 </TouchableOpacity>
               )}
@@ -118,7 +120,7 @@ export default function StockFilterBar({ selects = [], toggles = [], search = nu
               style={[styles.chip, { borderColor: palette.primary, backgroundColor: palette.surface }]}
               onPress={() => select.onChange(select.defaultValue ?? '')}
               accessibilityRole="button"
-              accessibilityLabel={`Remover filtro ${select.label}`}
+              accessibilityLabel={tt('removeFilter', { name: select.label })}
             >
               <Text style={[styles.chipText, { color: palette.primary }]}>{optionLabel(select.options, select.value)}</Text>
               <MaterialCommunityIcons name="close" size={14} color={palette.primary} />
