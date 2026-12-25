@@ -15,10 +15,10 @@ import {
   StockPageHeader,
   StockSecondaryButton,
   formatCountLabel,
-  stockGridStyle,
+  StockGridArea,
   useLoadedOnce,
 } from '@controleonline/ui-products/src/react/components/stock/StockUi';
-import { stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
+import { StockColumnsProvider, stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
 import {
   buildBalanceParams,
   formatQuantity,
@@ -150,31 +150,33 @@ export default function InventoryDetailPage({ route }) {
           palette={palette}
         />
       )}
-      <View style={stockGridStyle(showEmpty || (!!error && !isLoading))}>
+      <StockGridArea hidden={showEmpty || (!!error && !isLoading)}>
         {(!isNoInventory || companyId) && (
-          <DefaultTable
-            storeName={storeName}
-            presentationColumns={columns}
-            requestParams={requestParams}
-            renderCard={renderCard}
-            rowActionsComponent={isNoInventory ? null : renderRowActions}
-            showRowActions={!isNoInventory}
-            pinRowActions={false}
-            rowActionsWidth={190}
-            initialViewMode="table"
-            paginationMode="pages"
-            pageSize={20}
-            add={false}
-            showSearch={false}
-            showColumnFiltersButton={false}
-            showAdministrativeTools={false}
-            showTotalItemsInFooter={false}
-            summary={false}
-            accentColor={palette.primary}
-            visibleColumnsPreferenceKey={isNoInventory ? 'inventory-balances:no-inventory:v2' : `inventory-balances:${showExternal ? 'full' : 'own'}:v2`}
-          />
+          <StockColumnsProvider columns={columns}>
+            <DefaultTable
+              storeName={storeName}
+              presentationColumns={columns}
+              requestParams={requestParams}
+              renderCard={renderCard}
+              rowActionsComponent={isNoInventory ? null : renderRowActions}
+              showRowActions={!isNoInventory}
+              pinRowActions={false}
+              rowActionsWidth={190}
+              initialViewMode="table"
+              paginationMode="pages"
+              pageSize={20}
+              add={false}
+              showSearch={false}
+              showColumnFiltersButton={false}
+              showAdministrativeTools={false}
+              showTotalItemsInFooter={false}
+              summary={false}
+              accentColor={palette.primary}
+              visibleColumnsPreferenceKey={isNoInventory ? 'inventory-balances:no-inventory:v2' : `inventory-balances:${showExternal ? 'full' : 'own'}:v2`}
+            />
+          </StockColumnsProvider>
         )}
-      </View>
+      </StockGridArea>
       <MovementModal
         visible={!!movRow}
         row={movRow}

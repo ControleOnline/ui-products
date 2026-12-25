@@ -24,10 +24,10 @@ import {
   StockSecondaryButton,
   StockToast,
   formatCountLabel,
-  stockGridStyle,
+  StockGridArea,
   useLoadedOnce,
 } from '@controleonline/ui-products/src/react/components/stock/StockUi';
-import { stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
+import { StockColumnsProvider, stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
 import { INVENTORY_TYPE_FILTER_OPTIONS, resolveInventoryDefaultMarks } from '@controleonline/ui-products/src/react/domain/inventoryStock';
 import { tt, useStockTranslations } from '@controleonline/ui-products/src/react/components/stock/i18n';
 import { styles, inlineStyle_223_8 } from './Inventories.styles';
@@ -129,7 +129,8 @@ export default function InventoriesPage() {
     stockColumn('products', tt('colProducts'), row => formatProductTotal(totals[String(row?.id)]), { align: 'right', palette }),
     { name: 'marks', label: tt('colDefault'), align: 'left', ...readOnly, cellComponent: DefaultMarksCell },
   ], [palette, totals, translations]); // eslint-disable-line react-hooks/exhaustive-deps
-  const cellsContext = useMemo(() => ({ palette, marks: defaultMarks }), [palette, defaultMarks]);
+  // Translations in the deps: the name cell's accessible label is translated on render.
+  const cellsContext = useMemo(() => ({ palette, marks: defaultMarks }), [palette, defaultMarks, translations]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const renderCard = useCallback(({ item }) => (
     <InventoryCard
@@ -225,9 +226,10 @@ export default function InventoriesPage() {
           palette={palette}
         />
       )}
-      <View style={stockGridStyle(showEmpty || (!!error && !isLoading))}>
+      <StockGridArea hidden={showEmpty || (!!error && !isLoading)}>
         {!!currentCompany?.id && (
           <LocationCellsContext.Provider value={cellsContext}>
+          <StockColumnsProvider columns={columns}>
           <DefaultTable
             storeName={STORE}
             presentationColumns={columns}
@@ -249,9 +251,10 @@ export default function InventoriesPage() {
             accentColor={palette.primary}
             visibleColumnsPreferenceKey="inventories:v4"
           />
+          </StockColumnsProvider>
           </LocationCellsContext.Provider>
         )}
-      </View>
+      </StockGridArea>
       {compact && (
         <View style={{ padding: 16, backgroundColor: palette.surface }}>
           <StockPrimaryButton icon="plus" label={tt('newLocation')} onPress={openCreate} palette={palette} />
