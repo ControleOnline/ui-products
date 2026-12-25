@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStore } from '@store';
@@ -7,9 +7,10 @@ import StateStore from '@controleonline/ui-common/src/react/components/StateStor
 import StockFilterBar from '@controleonline/ui-products/src/react/components/stock/StockFilterBar';
 import MovementCard from '@controleonline/ui-products/src/react/components/stock/MovementCard';
 import useStockPalette from '@controleonline/ui-products/src/react/components/stock/useStockPalette';
+import { stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
 import useMovementOrders from '@controleonline/ui-products/src/react/components/stock/useMovementOrders';
 import useCompanyInventories from '@controleonline/ui-products/src/react/components/stock/useCompanyInventories';
-import { StockEmptyState, StockErrorAlert, StockPageHeader, formatCountLabel, useLoadedOnce } from '@controleonline/ui-products/src/react/components/stock/StockUi';
+import { StockEmptyState, StockErrorAlert, StockPageHeader, formatCountLabel, stockGridStyle, useLoadedOnce } from '@controleonline/ui-products/src/react/components/stock/StockUi';
 import { tt, useStockTranslations } from '@controleonline/ui-products/src/react/components/stock/i18n';
 import {
   MOVEMENT_DIRECTION_OPTIONS,
@@ -36,7 +37,7 @@ const DIRECTION_KEYS = { in: 'directionEntry', out: 'directionExit', both: 'move
  */
 export default function InventoryMovementsPage({ route }) {
   const palette = useStockPalette();
-  const messages = useStockTranslations();
+  const translations = useStockTranslations();
   const store = useStore(STORE);
   const { isLoading, totalItems, error, items } = store.getters;
   const { inventories, names, loaded, companyId } = useCompanyInventories();
@@ -70,16 +71,14 @@ export default function InventoryMovementsPage({ route }) {
     };
   }, [filters.inventoryId, names, orders]);
 
-  // Columns read the latest lookups through a ref, so the column list itself stays stable.
-  const describeRef = useRef(describe);
-  describeRef.current = describe;
+  // Depends on `describe`, so the grid re-renders when the orders (date/type) and location names arrive.
   const columns = useMemo(() => [
-    { name: 'orderDate', label: tt('colDate'), align: 'left', sortable: false, filter: false, editable: false, format: (_v, _c, row) => describeRef.current(row).date },
-    { name: 'product', label: tt('colProduct'), align: 'left', sortable: false, filter: false, editable: false, format: (_v, _c, row) => describeRef.current(row).productName },
-    { name: 'movementType', label: tt('colType'), align: 'left', sortable: false, filter: false, editable: false, format: (_v, _c, row) => describeRef.current(row).type.label },
-    { name: 'location', label: tt('colLocation'), align: 'left', sortable: false, filter: false, editable: false, format: (_v, _c, row) => describeRef.current(row).location },
-    { name: 'quantity', label: tt('colQuantity'), align: 'right', sortable: false, filter: false, editable: false, format: (_v, _c, row) => describeRef.current(row).signedQuantity },
-  ], [messages]); // eslint-disable-line react-hooks/exhaustive-deps
+    stockColumn('date', tt('colDate'), row => describe(row).date, { palette }),
+    stockColumn('product', tt('colProduct'), row => describe(row).productName, { palette }),
+    stockColumn('movement', tt('colType'), row => describe(row).type?.label, { palette }),
+    stockColumn('location', tt('colLocation'), row => describe(row).location, { palette }),
+    stockColumn('quantity', tt('colQuantity'), row => describe(row).signedQuantity, { align: 'right', palette }),
+  ], [describe, palette, translations]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const companyInventoryIds = useMemo(() => inventories.map(inv => inv.id).filter(Boolean), [inventories]);
   const requestParams = useMemo(
@@ -89,7 +88,7 @@ export default function InventoryMovementsPage({ route }) {
 
   const inventoryOptions = useMemo(
     () => [{ value: '', label: tt('allLocations') }, ...inventories.map(inv => ({ value: String(inv.id), label: inv.inventory }))],
-    [inventories, messages], // eslint-disable-line react-hooks/exhaustive-deps
+    [inventories, translations], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const renderCard = useCallback(
@@ -99,6 +98,9 @@ export default function InventoryMovementsPage({ route }) {
 
   const locationName = filters.inventoryId ? names[filters.inventoryId] || route?.params?.inventoryName : null;
   const count = formatCountLabel({ loading: isLoading || !loadedOnce, error, total: totalItems, singular: tt('unitMovement'), plural: tt('unitMovements') });
+
+  const showEmpty = loadedOnce && !error && !isLoading && Number(totalItems) === 0;
+  const hideGrid = showEmpty || (!!error && !isLoading);
 
   if (!companyId || !loaded) return <StateStore mode="display" loading={tt('loading')} />;
 
@@ -127,7 +129,7 @@ export default function InventoryMovementsPage({ route }) {
           palette={palette}
         />
       )}
-      {loadedOnce && !error && !isLoading && Number(totalItems) === 0 && (
+      {showEmpty && (
         <StockEmptyState
           icon="history"
           title={tt('movementsEmpty')}
@@ -137,7 +139,7 @@ export default function InventoryMovementsPage({ route }) {
           palette={palette}
         />
       )}
-      <View style={{ flex: 1 }}>
+      <View style={stockGridStyle(hideGrid)}>
         <DefaultTable
           storeName={STORE}
           presentationColumns={columns}
@@ -151,10 +153,10 @@ export default function InventoryMovementsPage({ route }) {
           showColumnFiltersButton={false}
           showRowActions={false}
           showAdministrativeTools={false}
-          showTotalItemsInFooter
+          showTotalItemsInFooter={false}
           summary={false}
           accentColor={palette.primary}
-          visibleColumnsPreferenceKey="inventory-movements:v2"
+          visibleColumnsPreferenceKey="inventory-movements:v3"
         />
       </View>
     </SafeAreaView>

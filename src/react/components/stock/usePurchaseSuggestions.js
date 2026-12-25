@@ -27,7 +27,8 @@ export default function usePurchaseSuggestions(companyId) {
     if (!companyId) {
       setState(s => ({ ...s, loading: false, loaded: true, groups: [], error: {
         message: tt('errorNoCompany'),
-        details: 'currentCompany vazio: a sugestão precisa do parâmetro company.',
+        // Technical detail (request parameter), like the date error below: no prose outside translations.
+        details: 'company=',
       } }));
       return;
     }
