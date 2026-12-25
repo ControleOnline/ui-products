@@ -6,7 +6,7 @@ import { resolveThemePalette } from '@controleonline/ui-layout/src/styles/brandi
 import { colors } from '@controleonline/ui-layout/src/styles/colors';
 import styles from './InventoryForm.styles';
 import { INVENTORY_TYPES, isKnownInventoryType } from '../domain/inventoryStock';
-import { useStockTranslations } from './stock/i18n';
+import { tt, useStockTranslations } from './stock/i18n';
 
 // Below this width the Tipo options use a 2-column grid; at or above it they share one row (ui-products#78).
 const WIDE_BREAKPOINT = 768;
@@ -58,8 +58,8 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
 
   const validate = () => {
     const errs = {};
-    if (!name.trim()) errs.name = 'Informe o nome do local.';
-    if (!isKnownInventoryType(type)) errs.type = 'Escolha o tipo do local.';
+    if (!name.trim()) errs.name = tt('locationNameRequired');
+    if (!isKnownInventoryType(type)) errs.type = tt('locationTypeRequired');
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -110,13 +110,13 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
           <MaterialCommunityIcons name="alert-circle-outline" size={18} color={palette.error} />
           <View style={styles.errorBannerBody}>
             <Text style={[styles.errorBannerTitle, { color: palette.error }]}>
-              Não foi possível salvar o local.
+              {tt('locationSaveError')}
             </Text>
             {typeof errors.general === 'string' && (
               <Text style={[styles.errorBannerText, { color: palette.text }]}>{errors.general}</Text>
             )}
             <Text style={[styles.errorBannerText, { color: palette.textSecondary }]}>
-              Confira a conexão e tente de novo.
+              {tt('locationSaveErrorHint')}
             </Text>
           </View>
         </View>
@@ -124,7 +124,7 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
 
       <View style={styles.field}>
         <Text style={[styles.label, { color: palette.text }]}>
-          Nome do local <Text style={{ color: palette.error }}>*</Text>
+          {tt('locationName')} <Text style={{ color: palette.error }}>*</Text>
         </Text>
         <TextInput
           style={[
@@ -138,9 +138,9 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
             setName(v);
             setErrors(p => ({ ...p, name: undefined }));
           }}
-          placeholder="Ex: Estoque Principal, Despensa..."
+          placeholder={tt('locationNamePlaceholder')}
           placeholderTextColor={palette.textSecondary}
-          accessibilityLabel="Nome do local"
+          accessibilityLabel={tt('locationName')}
         />
         {!!errors.name && (
           <Text style={[styles.fieldError, { color: palette.error }]}>{errors.name}</Text>
@@ -150,13 +150,13 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
       <View style={styles.field}>
         <View style={styles.labelRow}>
           <Text style={[styles.label, { color: palette.text }]} nativeID="inventory-type-label">
-            Tipo <Text style={{ color: palette.error }}>*</Text>
+            {tt('locationType')} <Text style={{ color: palette.error }}>*</Text>
           </Text>
           <TouchableOpacity
             onPress={() => setHelpOpen(open => !open)}
             style={styles.helpButton}
             accessibilityRole="button"
-            accessibilityLabel="O que significa cada tipo"
+            accessibilityLabel={tt('locationTypeHelpButton')}
             accessibilityState={{ expanded: helpOpen }}
           >
             <MaterialCommunityIcons name="help-circle-outline" size={20} color={palette.textSecondary} />
@@ -177,7 +177,7 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
         <View
           style={[styles.typeGroup, wide ? styles.typeGroupWide : styles.typeGroupCompact]}
           accessibilityRole="radiogroup"
-          accessibilityLabel="Tipo"
+          accessibilityLabel={tt('locationType')}
           aria-labelledby="inventory-type-label"
           onKeyDown={handleTypeKeyDown}
         >
@@ -224,14 +224,6 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
         )}
       </View>
 
-      {saving && (
-        <Text
-          style={[styles.savingText, { color: palette.textSecondary }]}
-          accessibilityLiveRegion="polite"
-        >
-          Salvando…
-        </Text>
-      )}
     </View>
   );
 });
