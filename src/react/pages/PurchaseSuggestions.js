@@ -9,6 +9,7 @@ import PrintButton from '@controleonline/ui-orders/src/react/components/PrintBut
 import StockFilterBar from '@controleonline/ui-products/src/react/components/stock/StockFilterBar';
 import SuggestionCard from '@controleonline/ui-products/src/react/components/stock/SuggestionCard';
 import useStockPalette from '@controleonline/ui-products/src/react/components/stock/useStockPalette';
+import { stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
 import usePurchaseSuggestions from '@controleonline/ui-products/src/react/components/stock/usePurchaseSuggestions';
 import {
   StockEmptyState,
@@ -18,6 +19,7 @@ import {
   StockSecondaryButton,
   StockToast,
   formatCountLabel,
+  stockGridStyle,
 } from '@controleonline/ui-products/src/react/components/stock/StockUi';
 import uiStyles from '@controleonline/ui-products/src/react/components/stock/stockUi.styles';
 import { buildPurchaseItems, toIsoDate } from '@controleonline/ui-products/src/react/domain/autoManage';
@@ -37,13 +39,12 @@ const PERIOD_OPTIONS = [
   withStockText({ value: 'month' }, { label: 'periodLastMonth' }),
   withStockText({ value: 'custom' }, { label: 'periodCustom' }),
 ];
-const readOnly = { sortable: false, filter: false, editable: false };
 
 /** Purchase suggestions (ui-products#76): DefaultTable over the suggestion rows, grouped by supplier. */
 export default function PurchaseSuggestionsPage() {
   const navigation = useNavigation();
   const palette = useStockPalette();
-  const messages = useStockTranslations();
+  const translations = useStockTranslations();
   const { currentCompany } = useStore('people').getters;
   const suggestions = usePurchaseSuggestions(currentCompany?.id);
   const { load, loading, loaded, error, groups, meta, drafts } = suggestions;
@@ -96,7 +97,7 @@ export default function PurchaseSuggestionsPage() {
   const selection = useMemo(() => summarizeSelection(allRows, selected), [allRows, selected]);
   const supplierOptions = useMemo(
     () => [{ value: '', label: tt('allSuppliers') }, ...groups.map(group => ({ value: group.key, label: group.supplierName }))],
-    [groups, messages], // eslint-disable-line react-hooks/exhaustive-deps
+    [groups, translations], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const toggleRow = useCallback(row => {
@@ -136,15 +137,20 @@ export default function PurchaseSuggestionsPage() {
     if (items.length) navigation.navigate('PurchaseFormPage', { items });
   };
 
-  const columns = useMemo(() => [
-    { name: 'supplierLabel', label: tt('colSupplier'), align: 'left', ...readOnly },
-    { name: 'productName', label: tt('colProduct'), align: 'left', ...readOnly },
-    { name: 'stock', label: tt('colStock'), align: 'right', ...readOnly, format: value => formatQuantity(value) },
-    { name: 'minimum', label: tt('colMinimum'), align: 'right', ...readOnly, format: value => formatQuantity(value) },
-    { name: 'sold', label: tt('colSold'), align: 'right', ...readOnly, format: value => formatQuantity(value) },
-    { name: 'totalProfit', label: tt('colProfit'), align: 'right', ...readOnly, format: value => formatMoney(value) },
-    { name: 'needed', label: tt('colBuy'), align: 'right', ...readOnly, format: value => (value > 0 ? `+${formatQuantity(value)}` : tt('upToDate')) },
-  ], [messages]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Single lowercase names (see domain/stockColumns): "supplierLabel"/"productName"/"totalProfit" showed
+  // as "Supplier Label"/"Product Name"/"Total Profit" in the header.
+  const columns = useMemo(() => {
+    const right = { align: 'right', palette };
+    return [
+      stockColumn('supplier', tt('colSupplier'), row => row?.supplierLabel, { palette }),
+      stockColumn('product', tt('colProduct'), row => row?.productName, { palette }),
+      stockColumn('stock', tt('colStock'), row => formatQuantity(row?.stock), right),
+      stockColumn('minimum', tt('colMinimum'), row => formatQuantity(row?.minimum), right),
+      stockColumn('sold', tt('colSold'), row => formatQuantity(row?.sold), right),
+      stockColumn('profit', tt('colProfit'), row => formatMoney(row?.totalProfit), right),
+      stockColumn('needed', tt('colBuy'), row => (row?.needed > 0 ? `+${formatQuantity(row.needed)}` : tt('upToDate')), right),
+    ];
+  }, [palette, translations]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const renderCard = useCallback(
     ({ item }) => <SuggestionCard row={item} selected={selected.has(item.productId)} palette={palette} />,
@@ -159,6 +165,7 @@ export default function PurchaseSuggestionsPage() {
     />
   ) : null), [palette, selected, toggleRow]);
 
+  const showEmpty = loaded && !error && !loading && rows.length === 0;
   const count = formatCountLabel({ loading: loading || !loaded, error, total: rows.length, singular: tt('unitProduct'), plural: tt('unitProducts') });
   const context = [count, meta?.from ? tt('salesPeriod', { from: meta.from, to: meta.to }) : null].filter(Boolean).join(' · ');
 
@@ -189,7 +196,7 @@ export default function PurchaseSuggestionsPage() {
       {!!error && !loading && (
         <StockErrorAlert title={tt('suggestionsLoadError')} message={error.message} details={error.details} onRetry={() => reload()} palette={palette} />
       )}
-      {loaded && !error && !loading && rows.length === 0 && (
+      {showEmpty && (
         <StockEmptyState
           icon="check-circle-outline"
           title={tt(query.onlyNeeded ? 'suggestionsEmpty' : 'suggestionsNoSales')}
@@ -199,7 +206,7 @@ export default function PurchaseSuggestionsPage() {
           palette={palette}
         />
       )}
-      <View style={{ flex: 1 }}>
+      <View style={stockGridStyle(showEmpty)}>
         {!error && (
           <DefaultTable
             storeName={STORE}
@@ -219,10 +226,10 @@ export default function PurchaseSuggestionsPage() {
             showSearch={false}
             showColumnFiltersButton={false}
             showAdministrativeTools={false}
-            showTotalItemsInFooter
+            showTotalItemsInFooter={false}
             summary={false}
             accentColor={palette.primary}
-            visibleColumnsPreferenceKey="purchase-suggestions:v2"
+            visibleColumnsPreferenceKey="purchase-suggestions:v3"
           />
         )}
       </View>

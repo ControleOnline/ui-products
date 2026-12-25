@@ -24,8 +24,10 @@ import {
   StockSecondaryButton,
   StockToast,
   formatCountLabel,
+  stockGridStyle,
   useLoadedOnce,
 } from '@controleonline/ui-products/src/react/components/stock/StockUi';
+import { stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
 import { INVENTORY_TYPE_FILTER_OPTIONS, resolveInventoryDefaultMarks } from '@controleonline/ui-products/src/react/domain/inventoryStock';
 import { tt, useStockTranslations } from '@controleonline/ui-products/src/react/components/stock/i18n';
 import { styles, inlineStyle_223_8 } from './Inventories.styles';
@@ -53,6 +55,22 @@ const TypeCell = ({ row }) => {
   return palette ? <InventoryTypeBadge type={row?.type} palette={palette} /> : null;
 };
 
+// The location name carries the same accessible name as the phone card ("Abrir saldos de …"); the press
+// bubbles to the row, whose onRowPress opens the balances.
+const LocationNameCell = ({ row }) => {
+  const { palette } = useContext(LocationCellsContext);
+  return (
+    <Text
+      numberOfLines={1}
+      accessibilityRole="button"
+      accessibilityLabel={tt('openBalancesOf', { name: row?.inventory })}
+      style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: '600', color: palette?.text }}
+    >
+      {row?.inventory || '—'}
+    </Text>
+  );
+};
+
 const DefaultMarksCell = ({ row }) => {
   const { palette, marks } = useContext(LocationCellsContext);
   if (!palette) return null;
@@ -71,7 +89,7 @@ export default function InventoriesPage() {
   const { width } = useWindowDimensions();
   const compact = width <= COMPACT_BREAKPOINT;
   const palette = useStockPalette();
-  const messages = useStockTranslations();
+  const translations = useStockTranslations();
   const store = useStore(STORE);
   const { isLoading, totalItems, error, items } = store.getters;
   const loadedOnce = useLoadedOnce(isLoading);
@@ -103,15 +121,14 @@ export default function InventoriesPage() {
     [currentCompany?.id, typeFilter],
   );
 
-  // Columns read totals through a ref so the list of columns stays stable.
-  const totalsRef = useRef(totals);
-  totalsRef.current = totals;
+  // Depends on `totals`, so the product count of each row appears when the totals finish loading. Names are
+  // single lowercase words (see domain/stockColumns): "defaultMarks" showed as "Default Marks".
   const columns = useMemo(() => [
-    { name: 'inventory', label: tt('colLocation'), align: 'left', ...readOnly },
+    { name: 'inventory', label: tt('colLocation'), align: 'left', ...readOnly, cellComponent: LocationNameCell },
     { name: 'type', label: tt('colType'), align: 'left', ...readOnly, cellComponent: TypeCell },
-    { name: 'products', label: tt('colProducts'), align: 'right', ...readOnly, format: (_v, _c, row) => formatProductTotal(totalsRef.current[String(row?.id)]) },
-    { name: 'defaultMarks', label: tt('colDefault'), align: 'left', ...readOnly, cellComponent: DefaultMarksCell },
-  ], [messages]); // eslint-disable-line react-hooks/exhaustive-deps
+    stockColumn('products', tt('colProducts'), row => formatProductTotal(totals[String(row?.id)]), { align: 'right', palette }),
+    { name: 'marks', label: tt('colDefault'), align: 'left', ...readOnly, cellComponent: DefaultMarksCell },
+  ], [palette, totals, translations]); // eslint-disable-line react-hooks/exhaustive-deps
   const cellsContext = useMemo(() => ({ palette, marks: defaultMarks }), [palette, defaultMarks]);
 
   const renderCard = useCallback(({ item }) => (
@@ -139,6 +156,7 @@ export default function InventoriesPage() {
     { key: 'none', icon: 'archive-off-outline', label: tt('linkProductsWithoutLocation'), onPress: () => openDetail(NO_INVENTORY_SENTINEL) },
   ];
 
+  const showEmpty = loadedOnce && !error && !isLoading && Number(totalItems) === 0;
   const count = formatCountLabel({ loading: isLoading || !loadedOnce, error, total: totalItems, singular: tt('unitLocation'), plural: tt('unitLocations') });
   const saveButton = (
     <TouchableOpacity
@@ -187,7 +205,7 @@ export default function InventoriesPage() {
           palette={palette}
         />
       )}
-      {loadedOnce && !error && !isLoading && Number(totalItems) === 0 && !!typeFilter && (
+      {showEmpty && !!typeFilter && (
         <StockEmptyState
           icon="filter-off-outline"
           title={tt('locationsEmptyType')}
@@ -197,7 +215,7 @@ export default function InventoriesPage() {
           palette={palette}
         />
       )}
-      {loadedOnce && !error && !isLoading && Number(totalItems) === 0 && !typeFilter && (
+      {showEmpty && !typeFilter && (
         <StockEmptyState
           icon="warehouse"
           title={tt('locationsEmpty')}
@@ -207,7 +225,7 @@ export default function InventoriesPage() {
           palette={palette}
         />
       )}
-      <View style={{ flex: 1 }}>
+      <View style={stockGridStyle(showEmpty || (!!error && !isLoading))}>
         {!!currentCompany?.id && (
           <LocationCellsContext.Provider value={cellsContext}>
           <DefaultTable
@@ -226,10 +244,10 @@ export default function InventoriesPage() {
             showSearch={false}
             showColumnFiltersButton={false}
             showAdministrativeTools={false}
-            showTotalItemsInFooter
+            showTotalItemsInFooter={false}
             summary={false}
             accentColor={palette.primary}
-            visibleColumnsPreferenceKey="inventories:v3"
+            visibleColumnsPreferenceKey="inventories:v4"
           />
           </LocationCellsContext.Provider>
         )}

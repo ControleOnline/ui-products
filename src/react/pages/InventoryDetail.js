@@ -15,8 +15,10 @@ import {
   StockPageHeader,
   StockSecondaryButton,
   formatCountLabel,
+  stockGridStyle,
   useLoadedOnce,
 } from '@controleonline/ui-products/src/react/components/stock/StockUi';
+import { stockColumn } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
 import {
   buildBalanceParams,
   formatQuantity,
@@ -26,7 +28,6 @@ import {
 } from '@controleonline/ui-products/src/react/domain/inventoryStock';
 import { tt, useStockTranslations } from '@controleonline/ui-products/src/react/components/stock/i18n';
 
-const readOnly = { sortable: false, filter: false, editable: false };
 
 /**
  * Balances of one location (ui-products#76): DefaultTable in autoMode over product_inventories?inventory=,
@@ -39,7 +40,7 @@ export default function InventoryDetailPage({ route }) {
   const storeName = isNoInventory ? 'products' : 'product_inventories';
   const navigation = useNavigation();
   const palette = useStockPalette();
-  const messages = useStockTranslations();
+  const translations = useStockTranslations();
   const store = useStore(storeName);
   const { isLoading, totalItems, error } = store.getters;
   const loadedOnce = useLoadedOnce(isLoading);
@@ -66,31 +67,33 @@ export default function InventoryDetailPage({ route }) {
         </View>
       ),
     });
-  }, [inventory?.id, inventory?.inventory, isNoInventory, messages, navigation, palette]);
+  }, [inventory?.id, inventory?.inventory, isNoInventory, translations, navigation, palette]);
 
   const requestParams = useMemo(() => (isNoInventory
     ? { company: companyId, 'defaultOutInventory[exists]': false, 'defaultInInventory[exists]': false, active: 1, 'order[product]': 'ASC' }
     : buildBalanceParams({ inventoryId: inventory.id, ...toggles })), [companyId, inventory?.id, isNoInventory, toggles]);
 
+  // Cells drawn from these presentation columns (see domain/stockColumns); "externalStock" is "external"
+  // because DefaultTable turned the camelCase name into the header "External Stock".
   const columns = useMemo(() => {
     if (isNoInventory) {
       return [
-        { name: 'product', label: tt('colProduct'), align: 'left', ...readOnly, format: (_v, _c, row) => resolveProductName(row) },
-        { name: 'sku', label: tt('colSku'), align: 'left', ...readOnly, format: value => value || '—' },
+        stockColumn('product', tt('colProduct'), row => resolveProductName(row), { palette }),
+        stockColumn('sku', tt('colSku'), row => row?.sku, { palette }),
       ];
     }
-    const number = (name, label) => ({ name, label, align: 'right', ...readOnly, format: value => formatQuantity(value) });
+    const number = (name, label, field) => stockColumn(name, label, row => formatQuantity(row?.[field]), { align: 'right', palette });
     return [
-      { name: 'product', label: tt('colProduct'), align: 'left', ...readOnly, format: value => resolveProductName(value) },
-      number('available', tt('colAvailable')),
-      ...(showExternal ? [number('externalStock', tt('colExternalStock'))] : []),
-      number('sales', tt('colSales')),
-      number('purchases', tt('colPurchases')),
-      number('transit', tt('colTransit')),
-      number('minimum', tt('colMinimum')),
-      number('maximum', tt('colMaximum')),
+      stockColumn('product', tt('colProduct'), row => resolveProductName(row?.product), { palette }),
+      number('available', tt('colAvailable'), 'available'),
+      ...(showExternal ? [number('external', tt('colExternalStock'), 'externalStock')] : []),
+      number('sales', tt('colSales'), 'sales'),
+      number('purchases', tt('colPurchases'), 'purchases'),
+      number('transit', tt('colTransit'), 'transit'),
+      number('minimum', tt('colMinimum'), 'minimum'),
+      number('maximum', tt('colMaximum'), 'maximum'),
     ];
-  }, [isNoInventory, showExternal, messages]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isNoInventory, palette, showExternal, translations]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const withInventory = useCallback(row => ({ ...row, _inventoryIRI: `/inventories/${inventory.id}` }), [inventory?.id]);
 
@@ -109,6 +112,7 @@ export default function InventoryDetailPage({ route }) {
   const typeLabel = isNoInventory ? null : resolveInventoryType(inventory.type).shortLabel;
   const count = formatCountLabel({ loading: isLoading || !loadedOnce, error, total: totalItems, singular: tt('unitProduct'), plural: tt('unitProducts') });
   const anyToggle = Object.values(toggles).some(Boolean);
+  const showEmpty = loadedOnce && !error && !isLoading && Number(totalItems) === 0;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
@@ -136,7 +140,7 @@ export default function InventoryDetailPage({ route }) {
           palette={palette}
         />
       )}
-      {loadedOnce && !error && !isLoading && Number(totalItems) === 0 && (
+      {showEmpty && (
         <StockEmptyState
           icon={isNoInventory ? 'check-circle-outline' : 'archive-outline'}
           title={tt(isNoInventory ? 'noInventoryEmpty' : anyToggle ? 'balancesEmptyFiltered' : 'balancesEmpty')}
@@ -146,7 +150,7 @@ export default function InventoryDetailPage({ route }) {
           palette={palette}
         />
       )}
-      <View style={{ flex: 1 }}>
+      <View style={stockGridStyle(showEmpty || (!!error && !isLoading))}>
         {(!isNoInventory || companyId) && (
           <DefaultTable
             storeName={storeName}
@@ -164,10 +168,10 @@ export default function InventoryDetailPage({ route }) {
             showSearch={false}
             showColumnFiltersButton={false}
             showAdministrativeTools={false}
-            showTotalItemsInFooter
+            showTotalItemsInFooter={false}
             summary={false}
             accentColor={palette.primary}
-            visibleColumnsPreferenceKey={isNoInventory ? 'inventory-balances:no-inventory' : `inventory-balances:${showExternal ? 'full' : 'own'}`}
+            visibleColumnsPreferenceKey={isNoInventory ? 'inventory-balances:no-inventory:v2' : `inventory-balances:${showExternal ? 'full' : 'own'}:v2`}
           />
         )}
       </View>
