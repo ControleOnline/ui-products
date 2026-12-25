@@ -12,6 +12,7 @@ export const STOCK_TEXT_TYPE = 'stock';
  * load), because translations arrive after the first render.
  */
 export const stockText = (key, vars = null) => {
+  requestLateStockText(key);
   const translated = global.t?.t(STOCK_TEXT_STORE, STOCK_TEXT_TYPE, key);
   const text = translated === undefined || translated === null || translated === '' ? key : String(translated);
   if (!vars) return text;
@@ -34,12 +35,13 @@ let stockPrefetch = null;
  * (it stays pending), so texts first read late (empty states, counts) kept showing the humanized key on a
  * fresh session — QA on ui-products#76 ("Balances Empty"). Shared by all stock screens; no-op when cached.
  */
-export const prefetchStockTexts = (translator = global.t) => {
+export const prefetchStockTexts = (translator = global.t, onlyKeys = null) => {
   if (stockPrefetch) return stockPrefetch;
   if (typeof translator?.resolveStoreTranslates !== 'function' || typeof translator?.getCompaniesToCache !== 'function') {
     return Promise.resolve(false);
   }
-  const keys = missingStockTextKeys(translator);
+  const missing = missingStockTextKeys(translator);
+  const keys = onlyKeys ? missing.filter(key => onlyKeys.has(key)) : missing;
   const companies = translator.getCompaniesToCache() || [];
   if (keys.length === 0 || companies.length === 0) return Promise.resolve(false);
 
@@ -59,6 +61,45 @@ export const prefetchStockTexts = (translator = global.t) => {
       stockPrefetch = null;
     });
   return stockPrefetch;
+};
+
+// Keys already asked for by the late path below: each one is requested at most once per session, so a key
+// the API has no row for never turns renders into a request loop.
+const lateRequested = new Set();
+let lateBatch = null;
+
+// A prefetch in flight answers only the keys it was started with, so wait for it and then ask for ours.
+const fetchAfterPrefetch = (translator, keys) => (stockPrefetch
+  ? stockPrefetch.catch(() => false).then(() => fetchAfterPrefetch(translator, keys))
+  : prefetchStockTexts(translator, keys));
+
+/**
+ * Asks explicitly for a stock text read while it is still missing from the buckets. The mount prefetch only
+ * covers keys missing at mount; a text first read after async data (the "Padrão de entrada/saída" marks load
+ * after the locations) went through ui-common's per-miss queue and could stay pending forever, showing
+ * "Default In Mark" on one layout or the other (QA on ui-products#79). Keys read in the same tick share one
+ * request, chained after any prefetch in flight; the commit in prefetchStockTexts re-renders the screens.
+ */
+export const requestLateStockText = (key, translator = global.t) => {
+  if (lateRequested.has(key) || !STOCK_TEXT_KEYS.includes(key)) return;
+  if (typeof translator?.getMessageFromBuckets !== 'function') return;
+  if (!isBlank(translator.getMessageFromBuckets(STOCK_TEXT_STORE, STOCK_TEXT_TYPE, key))) return;
+  lateRequested.add(key);
+  if (!lateBatch) {
+    lateBatch = new Set();
+    setTimeout(() => {
+      const keys = lateBatch;
+      lateBatch = null;
+      fetchAfterPrefetch(translator, keys);
+    }, 0);
+  }
+  lateBatch.add(key);
+};
+
+/** Test hook: forget the keys already requested by the late path. */
+export const resetLateStockTextRequests = () => {
+  lateRequested.clear();
+  lateBatch = null;
 };
 
 /** `{count} {unit}` with the singular/plural key chosen by the count (pt-BR number format). */

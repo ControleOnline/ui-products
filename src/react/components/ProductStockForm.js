@@ -11,7 +11,7 @@ import {
   buildInventoryShowcaseMap,
   getShowcaseChannelMeta,
 } from './stock/showcaseChannelMeta';
-import { INVENTORY_DEFAULT_MARKS } from '../domain/inventoryStock';
+import ProductDefaultMarkBadges from './stock/ProductDefaultMarkBadges';
 
 import {
   MovementModal,
@@ -28,10 +28,6 @@ import {
 import { inlineStyle_57_14 } from './ProductStockForm.styles';
 
 /* ─── helpers ──────────────────────────────────────────────────────── */
-
-// Same "Padrão de entrada/saída" wording as the locations list (ui-products#79).
-const DEFAULT_IN_LABEL = INVENTORY_DEFAULT_MARKS.find(mark => mark.key === 'in').label;
-const DEFAULT_OUT_LABEL = INVENTORY_DEFAULT_MARKS.find(mark => mark.key === 'out').label;
 
 const fmtN = v => {
   const n = parseFloat(String(v ?? 0).replace(',', '.'));
@@ -404,22 +400,12 @@ const ProductStockForm = ({ ProductId, rootNavigation }) => {
                     </View>
                   )}
                   {/* badges padrão */}
-                  {(isDefaultIn || isDefaultOut) && (
-                    <View style={styles.badgesRow}>
-                      {isDefaultOut && (
-                        <View style={[styles.badge, { backgroundColor: '#FFF7ED' }]}>
-                          <MaterialCommunityIcons name="arrow-up-circle-outline" size={10} color="#D97706" />
-                          <Text style={[styles.badgeText, { color: '#D97706' }]}>{DEFAULT_OUT_LABEL}</Text>
-                        </View>
-                      )}
-                      {isDefaultIn && (
-                        <View style={[styles.badge, { backgroundColor: '#EFF6FF' }]}>
-                          <MaterialCommunityIcons name="arrow-down-circle-outline" size={10} color="#2563EB" />
-                          <Text style={[styles.badgeText, { color: '#2563EB' }]}>{DEFAULT_IN_LABEL}</Text>
-                        </View>
-                      )}
-                    </View>
-                  )}
+                  <ProductDefaultMarkBadges
+                    isDefaultIn={isDefaultIn}
+                    isDefaultOut={isDefaultOut}
+                    palette={brandColors}
+                    styles={styles}
+                  />
                   {/* grid de valores — sempre exibido, zeros em vermelho quando sem estoque */}
                   <View style={styles.snapshotGrid}>
                     <View style={[styles.snapshotCell, availCellBg && { backgroundColor: availCellBg }]}>
