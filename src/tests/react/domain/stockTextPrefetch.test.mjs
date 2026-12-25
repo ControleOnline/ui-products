@@ -100,3 +100,32 @@ test('the late path skips cached texts, unknown keys and translators without buc
   await nextTick();
   assert.equal(translator.calls.resolve.length, 0);
 });
+
+test('a late batch in flight never hides the full mount prefetch (validation texts read on submit)', async () => {
+  resetLateStockTextRequests();
+  const known = {};
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  const calls = [];
+  const translator = {
+    getMessageFromBuckets: (store, type, key) => known[key],
+    getCompaniesToCache: () => [{ id: 1 }],
+    resolveStoreTranslates: async (store, company, options) => {
+      const { keys } = options.requests[0];
+      calls.push(keys.length);
+      if (keys.length === 1) await gate; // the late batch stays in flight
+      keys.forEach(key => { known[key] = STOCK_TEXT_PT_BR[key]; });
+      return true;
+    },
+    persist: () => {},
+  };
+  requestLateStockText('defaultInMark', translator);
+  await nextTick();
+  assert.deepEqual(calls, [1], 'late batch started');
+  const full = prefetchStockTexts(translator);
+  await full;
+  assert.equal(calls.length, 2, 'the mount prefetch sent its own request');
+  assert.ok(calls[1] > 1);
+  assert.equal(known.locationNameRequired, 'Informe o nome do local.');
+  release();
+});

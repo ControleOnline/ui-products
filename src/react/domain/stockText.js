@@ -35,31 +35,34 @@ let stockPrefetch = null;
  * (it stays pending), so texts first read late (empty states, counts) kept showing the humanized key on a
  * fresh session — QA on ui-products#76 ("Balances Empty"). Shared by all stock screens; no-op when cached.
  */
-export const prefetchStockTexts = (translator = global.t, onlyKeys = null) => {
-  if (stockPrefetch) return stockPrefetch;
-  if (typeof translator?.resolveStoreTranslates !== 'function' || typeof translator?.getCompaniesToCache !== 'function') {
-    return Promise.resolve(false);
-  }
-  const missing = missingStockTextKeys(translator);
-  const keys = onlyKeys ? missing.filter(key => onlyKeys.has(key)) : missing;
+const canResolve = translator =>
+  typeof translator?.resolveStoreTranslates === 'function' && typeof translator?.getCompaniesToCache === 'function';
+
+/** One explicit resolve of `keys` per cached company; commits once when anything new arrived. */
+const resolveStockKeys = (translator, keys) => {
   const companies = translator.getCompaniesToCache() || [];
   if (keys.length === 0 || companies.length === 0) return Promise.resolve(false);
-
   const requests = [{ store: STOCK_TEXT_STORE, type: STOCK_TEXT_TYPE, keys }];
-  stockPrefetch = Promise.all(
+  return Promise.all(
     companies.map(company => Promise.resolve()
       .then(() => translator.resolveStoreTranslates(STOCK_TEXT_STORE, company, { requests }))
       .catch(() => false)),
-  )
-    .then(results => {
-      const changed = results.some(Boolean);
-      // persist() writes the cache and commits it to the translate store, which re-renders the screens.
-      if (changed && typeof translator.persist === 'function') translator.persist();
-      return changed;
-    })
-    .finally(() => {
-      stockPrefetch = null;
-    });
+  ).then(results => {
+    const changed = results.some(Boolean);
+    // persist() writes the cache and commits it to the translate store, which re-renders the screens.
+    if (changed && typeof translator.persist === 'function') translator.persist();
+    return changed;
+  });
+};
+
+export const prefetchStockTexts = (translator = global.t) => {
+  if (stockPrefetch) return stockPrefetch;
+  if (!canResolve(translator)) return Promise.resolve(false);
+  const keys = missingStockTextKeys(translator);
+  if (keys.length === 0 || (translator.getCompaniesToCache() || []).length === 0) return Promise.resolve(false);
+  stockPrefetch = resolveStockKeys(translator, keys).finally(() => {
+    stockPrefetch = null;
+  });
   return stockPrefetch;
 };
 
@@ -68,17 +71,22 @@ export const prefetchStockTexts = (translator = global.t, onlyKeys = null) => {
 const lateRequested = new Set();
 let lateBatch = null;
 
-// A prefetch in flight answers only the keys it was started with, so wait for it and then ask for ours.
-const fetchAfterPrefetch = (translator, keys) => (stockPrefetch
-  ? stockPrefetch.catch(() => false).then(() => fetchAfterPrefetch(translator, keys))
-  : prefetchStockTexts(translator, keys));
+// Late batches never take the shared prefetch slot: a partial request there made the full mount prefetch
+// return early, and texts read only on submit (validation messages) were never fetched. They wait for a
+// prefetch in flight instead, then ask only for what is still missing.
+const resolveLateBatch = (translator, keys) => {
+  if (stockPrefetch) return stockPrefetch.catch(() => false).then(() => resolveLateBatch(translator, keys));
+  if (!canResolve(translator)) return Promise.resolve(false);
+  const missing = missingStockTextKeys(translator).filter(key => keys.has(key));
+  return resolveStockKeys(translator, missing);
+};
 
 /**
  * Asks explicitly for a stock text read while it is still missing from the buckets. The mount prefetch only
  * covers keys missing at mount; a text first read after async data (the "Padrão de entrada/saída" marks load
  * after the locations) went through ui-common's per-miss queue and could stay pending forever, showing
  * "Default In Mark" on one layout or the other (QA on ui-products#79). Keys read in the same tick share one
- * request, chained after any prefetch in flight; the commit in prefetchStockTexts re-renders the screens.
+ * request, chained after any prefetch in flight; the commit in resolveStockKeys re-renders the screens.
  */
 export const requestLateStockText = (key, translator = global.t) => {
   if (lateRequested.has(key) || !STOCK_TEXT_KEYS.includes(key)) return;
@@ -90,7 +98,7 @@ export const requestLateStockText = (key, translator = global.t) => {
     setTimeout(() => {
       const keys = lateBatch;
       lateBatch = null;
-      fetchAfterPrefetch(translator, keys);
+      resolveLateBatch(translator, keys);
     }, 0);
   }
   lateBatch.add(key);
