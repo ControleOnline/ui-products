@@ -34,6 +34,8 @@ import { withStockText } from '@controleonline/ui-products/src/react/domain/stoc
 import { tt, useStockTranslations } from '@controleonline/ui-products/src/react/components/stock/i18n';
 
 const STORE = 'purchase_suggestions';
+// The translate column holds 255 characters, so the help text comes in parts.
+const HELP_KEYS = ['suggestionsHelp', 'suggestionsHelpMore'];
 const PERIOD_OPTIONS = [
   withStockText({ value: 'week' }, { label: 'periodLastWeek' }),
   withStockText({ value: 'month' }, { label: 'periodLastMonth' }),
@@ -171,7 +173,7 @@ export default function PurchaseSuggestionsPage() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
-      <StockPageHeader context={context} help={tt('suggestionsHelp')} palette={palette} />
+      <StockPageHeader context={context} help={HELP_KEYS.map(key => tt(key)).join(' ')} palette={palette} />
       <StockFilterBar
         palette={palette}
         selects={[

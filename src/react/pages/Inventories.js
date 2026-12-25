@@ -43,6 +43,8 @@ export const NO_INVENTORY_SENTINEL = {
 };
 
 const STORE = 'inventories';
+// The translate column holds 255 characters, so the help text comes in parts.
+const HELP_KEYS = ['locationsHelp', 'locationsHelpMore'];
 const COMPACT_BREAKPOINT = 768;
 const readOnly = { sortable: false, filter: false, editable: false };
 
@@ -179,7 +181,7 @@ export default function InventoriesPage() {
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
       <StockPageHeader
         context={count}
-        help={tt('locationsHelp')}
+        help={HELP_KEYS.map(key => tt(key)).join(' ')}
         palette={palette}
         actions={!compact ? <StockPrimaryButton icon="plus" label={tt('newLocation')} onPress={openCreate} palette={palette} /> : null}
       />

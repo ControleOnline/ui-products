@@ -187,3 +187,8 @@ test('every pt-BR stock text is filled and accented text is kept', () => {
   }
   assert.equal(STOCK_TEXT_PT_BR.movementTransfer, 'Transferência');
 });
+
+test('every stock text fits the 255-char translate column (longer texts are saved cut off)', () => {
+  const tooLong = Object.entries(STOCK_TEXT_PT_BR).filter(([, text]) => text.length > 255).map(([key]) => key);
+  assert.deepEqual(tooLong, []);
+});
