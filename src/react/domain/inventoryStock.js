@@ -42,24 +42,52 @@ export const iriToId = value => {
 
 /* ─── Locations ─────────────────────────────────────────────────────── */
 
-// Same five types the location form saves (InventoryForm). "default"/"warehouse" are legacy values.
+// The only map of location types (ui-products#79), used by the locations list, the location detail
+// and the location form. Values follow the inventory.type enum. `label` is the full name shown in the
+// form; `shortLabel` is the badge text in lists. Tones are theme tokens only (no marketplace colors).
 export const INVENTORY_TYPES = [
-  {value: 'sales', label: 'Vendas', icon: 'cart-outline', tone: 'info'},
-  {value: 'internal', label: 'Interno', icon: 'home-outline', tone: 'neutral'},
-  {value: 'consignment', label: 'Consignação', icon: 'swap-horizontal', tone: 'warning'},
-  {value: 'damaged', label: 'Avariado', icon: 'alert-circle-outline', tone: 'danger'},
-  {value: 'fulfillment', label: 'Full (marketplace)', icon: 'truck-fast-outline', tone: 'brand'},
+  {value: 'sales', label: 'Vendas', shortLabel: 'Vendas', icon: 'cart-outline', tone: 'info',
+    help: 'Estoque disponível para venda.'},
+  {value: 'internal', label: 'Interno', shortLabel: 'Interno', icon: 'home-outline', tone: 'brandSecondary',
+    help: 'Uso interno da empresa, fora da venda.'},
+  {value: 'consignment', label: 'Consignação', shortLabel: 'Consignação', icon: 'swap-horizontal', tone: 'brandSecondary',
+    help: 'Mercadoria de terceiros ou em poder de terceiros.'},
+  {value: 'damaged', label: 'Avariado', shortLabel: 'Avariado', icon: 'alert-circle-outline', tone: 'danger',
+    help: 'Itens com defeito ou danificados, fora da venda.'},
+  // Marketplace warehouse (Mercado Livre Full): only informative, never counted as own stock (ui-products#42).
+  {value: 'fulfillment', label: 'Full (marketplace)', shortLabel: 'Full', icon: 'truck-fast-outline', tone: 'warning',
+    help: 'Estoque no armazém do marketplace; só informativo, não soma no estoque próprio.'},
 ];
 
-const LEGACY_INVENTORY_TYPES = {
-  default: {value: 'default', label: 'Padrão', icon: 'home-outline', tone: 'neutral'},
-  warehouse: {value: 'warehouse', label: 'Depósito', icon: 'warehouse', tone: 'neutral'},
-};
+// "Padrão" is not a location type (ui-products#79). Empty, unknown and legacy values
+// ("default"/"warehouse") all read as "Sem tipo" with a dashed badge until the user picks a real type.
+export const UNTYPED_INVENTORY = Object.freeze({
+  value: '', label: 'Sem tipo', shortLabel: 'Sem tipo', icon: 'minus', tone: 'neutral', dashed: true, untyped: true,
+});
 
 export const resolveInventoryType = type =>
-  INVENTORY_TYPES.find(option => option.value === type) ||
-  LEGACY_INVENTORY_TYPES[type] ||
-  {value: type || '', label: type ? String(type) : 'Sem tipo', icon: 'warehouse', tone: 'neutral'};
+  INVENTORY_TYPES.find(option => option.value === type) || UNTYPED_INVENTORY;
+
+export const isKnownInventoryType = type => INVENTORY_TYPES.some(option => option.value === type);
+
+export const INVENTORY_TYPE_FILTER_OPTIONS = [
+  {value: '', label: 'Todos os tipos'},
+  ...INVENTORY_TYPES.map(option => ({value: option.value, label: option.shortLabel})),
+];
+
+// "Padrão" only as a mark of a location that is some product's default entry/exit location
+// (product.defaultInInventory / product.defaultOutInventory), never as a type.
+export const INVENTORY_DEFAULT_MARKS = [
+  {key: 'in', label: 'Padrão de entrada', productField: 'defaultInInventory'},
+  {key: 'out', label: 'Padrão de saída', productField: 'defaultOutInventory'},
+];
+
+/**
+ * Marks of one location from the number of products that use it as default entry/exit location.
+ * `counts` is {in, out}; undefined/null counts (not loaded or failed) give no mark.
+ */
+export const resolveInventoryDefaultMarks = counts =>
+  INVENTORY_DEFAULT_MARKS.filter(mark => Number(counts?.[mark.key]) > 0);
 
 export const isFulfillmentInventory = inventory => inventory?.type === 'fulfillment';
 

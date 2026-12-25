@@ -11,6 +11,7 @@ import {
   buildInventoryShowcaseMap,
   getShowcaseChannelMeta,
 } from './stock/showcaseChannelMeta';
+import { INVENTORY_DEFAULT_MARKS } from '../domain/inventoryStock';
 
 import {
   MovementModal,
@@ -27,6 +28,10 @@ import {
 import { inlineStyle_57_14 } from './ProductStockForm.styles';
 
 /* ─── helpers ──────────────────────────────────────────────────────── */
+
+// Same "Padrão de entrada/saída" wording as the locations list (ui-products#79).
+const DEFAULT_IN_LABEL = INVENTORY_DEFAULT_MARKS.find(mark => mark.key === 'in').label;
+const DEFAULT_OUT_LABEL = INVENTORY_DEFAULT_MARKS.find(mark => mark.key === 'out').label;
 
 const fmtN = v => {
   const n = parseFloat(String(v ?? 0).replace(',', '.'));
@@ -404,13 +409,13 @@ const ProductStockForm = ({ ProductId, rootNavigation }) => {
                       {isDefaultOut && (
                         <View style={[styles.badge, { backgroundColor: '#FFF7ED' }]}>
                           <MaterialCommunityIcons name="arrow-up-circle-outline" size={10} color="#D97706" />
-                          <Text style={[styles.badgeText, { color: '#D97706' }]}>Saída Padrão</Text>
+                          <Text style={[styles.badgeText, { color: '#D97706' }]}>{DEFAULT_OUT_LABEL}</Text>
                         </View>
                       )}
                       {isDefaultIn && (
                         <View style={[styles.badge, { backgroundColor: '#EFF6FF' }]}>
                           <MaterialCommunityIcons name="arrow-down-circle-outline" size={10} color="#2563EB" />
-                          <Text style={[styles.badgeText, { color: '#2563EB' }]}>Entrada Padrão</Text>
+                          <Text style={[styles.badgeText, { color: '#2563EB' }]}>{DEFAULT_IN_LABEL}</Text>
                         </View>
                       )}
                     </View>
