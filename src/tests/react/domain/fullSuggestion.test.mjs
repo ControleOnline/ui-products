@@ -161,4 +161,6 @@ test('every full* text used by the screen has a pt-BR text, and none is left ove
   const listed = Object.keys(STOCK_TEXT_PT_BR).filter(k => k.startsWith('full'));
   assert.deepEqual([...used].filter(k => !STOCK_TEXT_PT_BR[k]), []);
   assert.deepEqual(listed.filter(k => !used.has(k)), []);
+  // The translate column holds 255 characters.
+  assert.deepEqual(listed.filter(k => STOCK_TEXT_PT_BR[k].length > 255), []);
 });

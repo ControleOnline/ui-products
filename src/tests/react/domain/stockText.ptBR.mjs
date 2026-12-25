@@ -214,7 +214,10 @@ export const STOCK_TEXT_PT_BR = {
   locationsEmptyHint: 'Crie o primeiro local para controlar os saldos.',
 
   // Sugestão do Full (ui-products#77)
-  fullHelp: 'O que levar do estoque da loja para o Full. ML sugere: reposição que o Mercado Livre pede (atualizada às 05:30). Permitido: parte da sugestão que a regra comercial libera (limite % e teto por produto). A enviar: o permitido, sem passar do que existe na loja. Falta na loja: a diferença entra na Sugestão de compra. No Full: saldo do ERP e, abaixo, o saldo informado pelo Mercado Livre.',
+  // The translate column holds 255 characters: long help texts are split in parts joined by a space.
+  fullHelp: 'O que levar do estoque da loja para o Full. ML sugere: reposição que o Mercado Livre pede (atualizada às 05:30).',
+  fullHelpAllowed: 'Permitido: parte da sugestão que a regra comercial libera (limite % e teto por produto). A enviar: o permitido, sem passar do que existe na loja.',
+  fullHelpStock: 'Falta na loja: a diferença entra na Sugestão de compra. No Full: saldo do ERP e, abaixo, o saldo informado pelo Mercado Livre.',
   fullColProduct: 'Produto',
   fullColSku: 'SKU',
   fullColToSend: 'A enviar',

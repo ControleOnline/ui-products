@@ -24,6 +24,8 @@ import { formatQuantity } from '@controleonline/ui-products/src/react/domain/inv
 import { FULL_SORT_OPTIONS, filterFullSuggestionRows } from '@controleonline/ui-products/src/react/domain/fullSuggestion';
 
 const STORE = 'full_suggestions';
+// The translate column holds 255 characters, so the help text comes in parts.
+const HELP_KEYS = ['fullHelp', 'fullHelpAllowed', 'fullHelpStock'];
 const readOnly = { sortable: false, filter: false, editable: false };
 const quantity = value => formatQuantity(value);
 // [field, translation key, align, format]. Labels are translated on every render (see buildColumns).
@@ -120,7 +122,7 @@ export default function FullSuggestionsPage() {
   else if (onlyToSend) emptyMessage = tt('fullEmptyOnlyToSend');
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
-      <StockPageHeader context={context} help={tt('fullHelp')} palette={palette} actions={headerActions} />
+      <StockPageHeader context={context} help={HELP_KEYS.map(key => tt(key)).join(' ')} palette={palette} actions={headerActions} />
       {!error && <FullSuggestionSummary totals={totals} palette={palette} />}
       <StockFilterBar
         palette={palette}
