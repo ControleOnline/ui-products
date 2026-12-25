@@ -32,6 +32,8 @@ export const STOCK_TEXT_KEYS = Object.freeze([
   'suggestionStockLine', 'suggestionSalesLine', 'suggestionCost', 'suggestionCostEstimated',
   'suggestionFullStock', 'suggestionFullNoStock', 'suggestionFullSend', 'errorNoCompany', 'errorDateFormat',
   'errorSuggestionIncomplete', 'errorSuggestionLoad', 'locationSaved', 'newLocation', 'editLocation',
+  'locationName', 'locationNamePlaceholder', 'locationType', 'locationTypeHelpButton', 'locationNameRequired',
+  'locationTypeRequired', 'locationSaveError', 'locationSaveErrorHint', 'saving',
   'countingProducts', 'totalUnavailable', 'openBalancesOf', 'locationsLoadError', 'locationsEmptyType',
   'locationsEmptyTypeHint', 'showAllTypes', 'locationsEmpty', 'locationsEmptyHint', 'fullHelp',
   'fullHelpAllowed', 'fullHelpStock', 'fullColProduct', 'fullColSku', 'fullColToSend', 'fullColInFull',
