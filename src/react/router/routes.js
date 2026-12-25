@@ -7,6 +7,7 @@ import Inventories from '@controleonline/ui-products/src/react/pages/Inventories
 import InventoryDetail from '@controleonline/ui-products/src/react/pages/InventoryDetail';
 import InventoryMovements from '@controleonline/ui-products/src/react/pages/InventoryMovements';
 import PurchaseSuggestions from '@controleonline/ui-products/src/react/pages/PurchaseSuggestions';
+import FullSuggestions from '@controleonline/ui-products/src/react/pages/FullSuggestions';
 import PurchaseForm from '@controleonline/ui-products/src/react/pages/PurchaseForm';
 import MercadoLivreAutoPricingPage from '@controleonline/ui-products/src/react/pages/MercadoLivreAutoPricingPage';
 import MercadoLivreCompetitionPage from '@controleonline/ui-products/src/react/pages/MercadoLivreCompetitionPage';
@@ -178,7 +179,7 @@ const ordersRoutes = [
     options: {
       headerShown: true,
       headerBackVisible: true,
-      title: 'Locais de Estoque',
+      title: 'Locais de estoque',
       showCompanyFilter: true,
       companyFilterMode: 'icon',
     },
@@ -191,8 +192,8 @@ const ordersRoutes = [
       headerShown: true,
       headerBackVisible: true,
       title: route.params?.inventory?._isNoInventory
-        ? 'Sem Local de Estoque'
-        : (route.params?.inventory?.inventory || 'Estoque'),
+        ? 'Produtos sem local'
+        : `Saldos de estoque · ${route.params?.inventory?.inventory || 'Local'}`,
     }),
     initialParams: { store: 'inventories' },
   },
@@ -202,7 +203,7 @@ const ordersRoutes = [
     options: {
       headerShown: true,
       headerBackVisible: true,
-      title: 'Histórico de Movimentações',
+      title: 'Histórico de movimentações',
       showCompanyFilter: true,
       companyFilterMode: 'icon',
     },
@@ -214,7 +215,19 @@ const ordersRoutes = [
     options: {
       headerShown: true,
       headerBackVisible: true,
-      title: 'Sugestões de Compra',
+      title: 'Sugestões de compra',
+      showCompanyFilter: true,
+      companyFilterMode: 'icon',
+    },
+    initialParams: { store: 'product_inventories' },
+  },
+  {
+    name: 'FullSuggestionsPage',
+    component: FullSuggestions,
+    options: {
+      headerShown: true,
+      headerBackVisible: true,
+      title: 'Sugestão do Full',
       showCompanyFilter: true,
       companyFilterMode: 'icon',
     },

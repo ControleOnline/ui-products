@@ -1,0 +1,35 @@
+import { useMemo } from 'react';
+import { useStore } from '@store';
+import { resolveThemePalette } from '@controleonline/ui-layout/src/styles/branding';
+import { colors as baseColors } from '@controleonline/ui-layout/src/styles/colors';
+
+/**
+ * Manager theme tokens for the stock screens (ui-products#76). State tones map to theme tokens:
+ * info, success, warning, danger (error) and brand (primary). Values may be CSS variables on web.
+ */
+export default function useStockPalette() {
+  const themeStore = useStore('theme');
+  const peopleStore = useStore('people');
+  const themeColors = themeStore.getters.colors;
+  const { currentCompany } = peopleStore.getters;
+
+  return useMemo(() => {
+    const merged = { ...(themeColors || {}), ...(currentCompany?.theme?.colors || {}) };
+    const palette = resolveThemePalette(merged, baseColors);
+    const tones = {
+      info: palette.info,
+      success: palette.success,
+      warning: palette.warning,
+      danger: palette.error,
+      brand: palette.primary,
+      neutral: palette.textSecondary,
+    };
+    return {
+      ...palette,
+      surface: '#FFFFFF',
+      tones,
+      buttonBackground: merged.buttonBackground || palette.primary,
+      buttonText: merged.buttonText || '#FFFFFF',
+    };
+  }, [themeColors, currentCompany?.id]);
+}
