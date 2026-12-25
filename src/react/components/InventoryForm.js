@@ -5,19 +5,14 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { resolveThemePalette } from '@controleonline/ui-layout/src/styles/branding';
 import { colors } from '@controleonline/ui-layout/src/styles/colors';
 import styles from './InventoryForm.styles';
+import { INVENTORY_TYPES, isKnownInventoryType } from '../domain/inventoryStock';
 
 // Below this width the Tipo options use a 2-column grid; at or above it they share one row (ui-products#78).
 const WIDE_BREAKPOINT = 768;
 
-// Order and labels approved by Design/UX (ui-products#78). No per-type color: only theme tokens.
-const TYPE_OPTIONS = [
-  { key: 'sales', label: 'Vendas', icon: 'cart-outline', help: 'Estoque disponível para venda.' },
-  { key: 'internal', label: 'Interno', icon: 'home-outline', help: 'Uso interno da empresa, fora da venda.' },
-  { key: 'consignment', label: 'Consignação', icon: 'swap-horizontal', help: 'Mercadoria de terceiros ou em poder de terceiros.' },
-  { key: 'damaged', label: 'Avariado', icon: 'alert-circle-outline', help: 'Itens com defeito ou danificados, fora da venda.' },
-  // Marketplace warehouse (Mercado Livre Full): only informative, never counted as own stock (ui-products#42).
-  { key: 'fulfillment', label: 'Full (marketplace)', icon: 'truck-fast-outline', help: 'Estoque no armazém do marketplace; só informativo, não soma no estoque próprio.' },
-];
+// Order and labels approved by Design/UX (ui-products#78), from the single type map of the domain
+// (ui-products#79). No per-type color here: only theme tokens.
+const TYPE_OPTIONS = INVENTORY_TYPES.map(type => ({ key: type.value, label: type.label, icon: type.icon, help: type.help }));
 
 const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) => {
   const inventoriesStore = useStore('inventories');
@@ -39,7 +34,12 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
   const selectedBackground = themeColors?.menuActiveBackground || palette.background;
 
   const [name, setName] = useState(inventory?.inventory || '');
-  const [type, setType] = useState(inventory?.type || 'sales');
+  // A new location starts as Vendas. A saved location with an empty/legacy type ("default",
+  // "warehouse") starts with no choice, so the user must pick a real type before saving (ui-products#79).
+  const [type, setType] = useState(() => {
+    if (isKnownInventoryType(inventory?.type)) return inventory.type;
+    return inventory?.id ? '' : 'sales';
+  });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -54,6 +54,7 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
   const validate = () => {
     const errs = {};
     if (!name.trim()) errs.name = 'Informe o nome do local.';
+    if (!isKnownInventoryType(type)) errs.type = 'Escolha o tipo do local.';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -187,7 +188,7 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
                   active && [styles.typeOptionActive, { borderColor: palette.primary, backgroundColor: selectedBackground }],
                   saving && styles.typeOptionDisabled,
                 ]}
-                onPress={() => setType(opt.key)}
+                onPress={() => { setType(opt.key); setErrors(prev => ({ ...prev, type: undefined })); }}
                 disabled={saving}
                 activeOpacity={0.75}
                 accessibilityRole="radio"
@@ -213,6 +214,9 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
             );
           })}
         </View>
+        {!!errors.type && (
+          <Text style={[styles.fieldError, { color: palette.error }]} accessibilityRole="alert">{errors.type}</Text>
+        )}
       </View>
 
       {saving && (

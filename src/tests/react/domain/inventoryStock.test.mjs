@@ -8,7 +8,11 @@ import {
   flattenSuggestionGroups,
   formatQuantity,
   formatSignedQuantity,
+  INVENTORY_TYPES,
+  INVENTORY_TYPE_FILTER_OPTIONS,
   isBelowMinimum,
+  isKnownInventoryType,
+  resolveInventoryDefaultMarks,
   resolveInventoryType,
   resolveMovementDirection,
   resolveMovementLocation,
@@ -66,11 +70,40 @@ test('missing numbers show a dash instead of zero', () => {
   assert.equal(formatQuantity('1234,5'), '1.234,5');
 });
 
-test('real location type labels, legacy values included', () => {
-  assert.equal(resolveInventoryType('fulfillment').label, 'Full (marketplace)');
-  assert.equal(resolveInventoryType('damaged').tone, 'danger');
-  assert.equal(resolveInventoryType('default').label, 'Padrão');
-  assert.equal(resolveInventoryType(null).label, 'Sem tipo');
+test('each location shows its own type; "Padrão" is never a type (ui-products#79)', () => {
+  const expected = {
+    sales: ['Vendas', 'Vendas', 'info'],
+    internal: ['Interno', 'Interno', 'brandSecondary'],
+    consignment: ['Consignação', 'Consignação', 'brandSecondary'],
+    damaged: ['Avariado', 'Avariado', 'danger'],
+    fulfillment: ['Full (marketplace)', 'Full', 'warning'],
+  };
+  for (const [value, [label, shortLabel, tone]] of Object.entries(expected)) {
+    const type = resolveInventoryType(value);
+    assert.equal(type.label, label);
+    assert.equal(type.shortLabel, shortLabel);
+    assert.equal(type.tone, tone);
+    assert.equal(isKnownInventoryType(value), true);
+  }
+  assert.notEqual(resolveInventoryType('sales').shortLabel, resolveInventoryType('fulfillment').shortLabel);
+  for (const value of [null, undefined, '', 'default', 'warehouse', 'whatever']) {
+    const type = resolveInventoryType(value);
+    assert.equal(type.shortLabel, 'Sem tipo');
+    assert.equal(type.dashed, true);
+    assert.equal(isKnownInventoryType(value), false);
+  }
+  const labels = INVENTORY_TYPES.flatMap(type => [type.label, type.shortLabel]);
+  assert.equal(labels.some(label => /Padrão/.test(label)), false);
+  assert.deepEqual(INVENTORY_TYPE_FILTER_OPTIONS.map(option => option.label),
+    ['Todos os tipos', 'Vendas', 'Interno', 'Consignação', 'Avariado', 'Full']);
+});
+
+test('"Padrão de entrada/saída" marks come from product defaults only', () => {
+  assert.deepEqual(resolveInventoryDefaultMarks({in: 3, out: 1}).map(mark => mark.label),
+    ['Padrão de entrada', 'Padrão de saída']);
+  assert.deepEqual(resolveInventoryDefaultMarks({in: 0, out: 2}).map(mark => mark.label), ['Padrão de saída']);
+  assert.deepEqual(resolveInventoryDefaultMarks({in: null, out: undefined}), []);
+  assert.deepEqual(resolveInventoryDefaultMarks(undefined), []);
 });
 
 test('balance filters become server params', () => {

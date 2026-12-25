@@ -5,7 +5,7 @@ import { colors as baseColors } from '@controleonline/ui-layout/src/styles/color
 
 /**
  * Manager theme tokens for the stock screens (ui-products#76). State tones map to theme tokens:
- * info, success, warning, danger (error) and brand (primary). Values may be CSS variables on web.
+ * info, success, warning, danger (error), brand (primary) and brandSecondary (secondary). Values may be CSS variables on web.
  */
 export default function useStockPalette() {
   const themeStore = useStore('theme');
@@ -22,6 +22,7 @@ export default function useStockPalette() {
       warning: palette.warning,
       danger: palette.error,
       brand: palette.primary,
+      brandSecondary: palette.secondary || palette.primary,
       neutral: palette.textSecondary,
     };
     return {

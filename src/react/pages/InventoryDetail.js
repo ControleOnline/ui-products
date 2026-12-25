@@ -108,7 +108,7 @@ export default function InventoryDetailPage({ route }) {
     </View>
   ), [palette, withInventory]);
 
-  const typeLabel = isNoInventory ? null : resolveInventoryType(inventory.type).label;
+  const typeLabel = isNoInventory ? null : resolveInventoryType(inventory.type).shortLabel;
   const count = formatCountLabel({ loading: isLoading || !loadedOnce, error, total: totalItems, singular: 'produto', plural: 'produtos' });
   const anyToggle = Object.values(toggles).some(Boolean);
 
