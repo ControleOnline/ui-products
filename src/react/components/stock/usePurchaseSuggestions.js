@@ -6,6 +6,7 @@ import {
   normalizeSuggestionGroups,
 } from '@controleonline/ui-products/src/react/domain/autoManage';
 import { resolveSuggestionError } from '@controleonline/ui-products/src/react/domain/inventoryStock';
+import { tt } from './i18n';
 
 const describeFailure = (exception, companyId) => [
   `GET /products/auto-manage/purchasing-suggestion?company=${companyId ?? ''}`,
@@ -25,13 +26,13 @@ export default function usePurchaseSuggestions(companyId) {
   const load = useCallback(async ({ period, from, to, onlyNeeded }) => {
     if (!companyId) {
       setState(s => ({ ...s, loading: false, loaded: true, groups: [], error: {
-        message: 'Nenhuma empresa selecionada. Escolha a empresa no topo da tela e tente de novo.',
+        message: tt('errorNoCompany'),
         details: 'currentCompany vazio: a sugestão precisa do parâmetro company.',
       } }));
       return;
     }
     if (period === 'custom' && (!isValidIsoDate(from) || !isValidIsoDate(to))) {
-      setState(s => ({ ...s, loaded: true, error: { message: 'Informe as datas no formato AAAA-MM-DD.', details: `from=${from} to=${to}` } }));
+      setState(s => ({ ...s, loaded: true, error: { message: tt('errorDateFormat'), details: `from=${from} to=${to}` } }));
       return;
     }
     if (runningRef.current) return;
@@ -44,7 +45,7 @@ export default function usePurchaseSuggestions(companyId) {
       const problem = resolveSuggestionError(response);
       if (problem) {
         setState(s => ({ ...s, loading: false, loaded: true, groups: [], error: {
-          message: 'A sugestão de compra não veio completa da API.',
+          message: tt('errorSuggestionIncomplete'),
           details: `${problem}\n${JSON.stringify(response)?.slice(0, 400) || ''}`,
         } }));
         return;
@@ -59,7 +60,7 @@ export default function usePurchaseSuggestions(companyId) {
       });
     } catch (exception) {
       setState(s => ({ ...s, loading: false, loaded: true, groups: [], error: {
-        message: 'Não foi possível carregar a sugestão de compra. Confira a conexão e tente de novo.',
+        message: tt('errorSuggestionLoad'),
         details: describeFailure(exception, companyId),
       } }));
     } finally {

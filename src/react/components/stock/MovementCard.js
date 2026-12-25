@@ -2,6 +2,7 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { StockBadge } from './StockUi';
 import styles from './stockUi.styles';
+import { tt } from './i18n';
 
 /** Card of one movement (phone): product, type badge, location, date and signed quantity. */
 export default function MovementCard({ movement, palette }) {
@@ -24,7 +25,7 @@ export default function MovementCard({ movement, palette }) {
         <Text style={[styles.cardMeta, { color: palette.textSecondary }]} numberOfLines={1}>{movement.location}</Text>
       </View>
       <Text style={[styles.cardMeta, { color: palette.textSecondary }]}>
-        {movement.date}{movement.orderId ? ` · Pedido #${movement.orderId}` : ''}
+        {movement.date}{movement.orderId ? ` · ${tt('orderNumber', { id: movement.orderId })}` : ''}
       </Text>
     </View>
   );

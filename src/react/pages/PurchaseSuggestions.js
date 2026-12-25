@@ -28,22 +28,22 @@ import {
   resolveSuggestionActionLabel,
   summarizeSelection,
 } from '@controleonline/ui-products/src/react/domain/inventoryStock';
+import { withStockText } from '@controleonline/ui-products/src/react/domain/stockText';
+import { tt, useStockTranslations } from '@controleonline/ui-products/src/react/components/stock/i18n';
 
 const STORE = 'purchase_suggestions';
 const PERIOD_OPTIONS = [
-  { value: 'week', label: 'Última semana' },
-  { value: 'month', label: 'Último mês' },
-  { value: 'custom', label: 'Personalizado' },
+  withStockText({ value: 'week' }, { label: 'periodLastWeek' }),
+  withStockText({ value: 'month' }, { label: 'periodLastMonth' }),
+  withStockText({ value: 'custom' }, { label: 'periodCustom' }),
 ];
-const HELP = 'Produtos para comprar pelas vendas do período, ordenados pelo lucro e agrupados por fornecedor. A quantidade '
-  + 'cobre o máximo do estoque próprio e o próximo envio ao Full, menos o saldo e as compras em aberto. '
-  + 'O pedido gerado fica como rascunho, um por fornecedor.';
 const readOnly = { sortable: false, filter: false, editable: false };
 
 /** Purchase suggestions (ui-products#76): DefaultTable over the suggestion rows, grouped by supplier. */
 export default function PurchaseSuggestionsPage() {
   const navigation = useNavigation();
   const palette = useStockPalette();
+  const messages = useStockTranslations();
   const { currentCompany } = useStore('people').getters;
   const suggestions = usePurchaseSuggestions(currentCompany?.id);
   const { load, loading, loaded, error, groups, meta, drafts } = suggestions;
@@ -83,8 +83,8 @@ export default function PurchaseSuggestionsPage() {
             compact
             iconColor={palette.textSecondary}
             printerSelection={{ enabled: true }}
-            onSuccess={() => setToast('Impressão solicitada.')}
-            onError={request => setToast(request?.error || 'Não foi possível imprimir.')}
+            onSuccess={() => setToast(tt('printRequested'))}
+            onError={request => setToast(request?.error || tt('printError'))}
           />
         </View>
       ),
@@ -95,8 +95,8 @@ export default function PurchaseSuggestionsPage() {
   const rows = useMemo(() => (supplier ? allRows.filter(row => row.supplierKey === supplier) : allRows), [allRows, supplier]);
   const selection = useMemo(() => summarizeSelection(allRows, selected), [allRows, selected]);
   const supplierOptions = useMemo(
-    () => [{ value: '', label: 'Todos os fornecedores' }, ...groups.map(group => ({ value: group.key, label: group.supplierName }))],
-    [groups],
+    () => [{ value: '', label: tt('allSuppliers') }, ...groups.map(group => ({ value: group.key, label: group.supplierName }))],
+    [groups, messages], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
   const toggleRow = useCallback(row => {
@@ -119,12 +119,13 @@ export default function PurchaseSuggestionsPage() {
       });
       const created = Array.isArray(result?.orders) ? result.orders.length : 0;
       const missing = Array.isArray(result?.without_supplier) ? result.without_supplier.length : 0;
+      const withoutSupplier = missing ? tt('draftsWithoutSupplier', { count: missing }) : '';
       setToast(created
-        ? `${created} pedido(s) de compra em rascunho${missing ? `; ${missing} produto(s) sem fornecedor` : ''}.`
-        : `Nada a comprar agora${missing ? `; ${missing} produto(s) sem fornecedor` : ''}.`);
+        ? tt('draftsCreated', { count: created, missing: withoutSupplier })
+        : tt('draftsNothing', { missing: withoutSupplier }));
       reload();
     } catch (exception) {
-      setToast(exception?.message || 'Não foi possível gerar o pedido de compra.');
+      setToast(exception?.message || tt('draftsError'));
     } finally {
       setGenerating(false);
     }
@@ -136,14 +137,14 @@ export default function PurchaseSuggestionsPage() {
   };
 
   const columns = useMemo(() => [
-    { name: 'supplierLabel', label: 'Fornecedor', align: 'left', ...readOnly },
-    { name: 'productName', label: 'Produto', align: 'left', ...readOnly },
-    { name: 'stock', label: 'Estoque', align: 'right', ...readOnly, format: value => formatQuantity(value) },
-    { name: 'minimum', label: 'Mínimo', align: 'right', ...readOnly, format: value => formatQuantity(value) },
-    { name: 'sold', label: 'Vendidos', align: 'right', ...readOnly, format: value => formatQuantity(value) },
-    { name: 'totalProfit', label: 'Lucro', align: 'right', ...readOnly, format: value => formatMoney(value) },
-    { name: 'needed', label: 'Comprar', align: 'right', ...readOnly, format: value => (value > 0 ? `+${formatQuantity(value)}` : 'Em dia') },
-  ], []);
+    { name: 'supplierLabel', label: tt('colSupplier'), align: 'left', ...readOnly },
+    { name: 'productName', label: tt('colProduct'), align: 'left', ...readOnly },
+    { name: 'stock', label: tt('colStock'), align: 'right', ...readOnly, format: value => formatQuantity(value) },
+    { name: 'minimum', label: tt('colMinimum'), align: 'right', ...readOnly, format: value => formatQuantity(value) },
+    { name: 'sold', label: tt('colSold'), align: 'right', ...readOnly, format: value => formatQuantity(value) },
+    { name: 'totalProfit', label: tt('colProfit'), align: 'right', ...readOnly, format: value => formatMoney(value) },
+    { name: 'needed', label: tt('colBuy'), align: 'right', ...readOnly, format: value => (value > 0 ? `+${formatQuantity(value)}` : tt('upToDate')) },
+  ], [messages]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const renderCard = useCallback(
     ({ item }) => <SuggestionCard row={item} selected={selected.has(item.productId)} palette={palette} />,
@@ -152,48 +153,48 @@ export default function PurchaseSuggestionsPage() {
   const renderRowActions = useCallback(({ row }) => (row.needed > 0 ? (
     <StockSecondaryButton
       icon={selected.has(row.productId) ? 'checkbox-marked' : 'checkbox-blank-outline'}
-      label={selected.has(row.productId) ? 'Desmarcar' : 'Marcar'}
+      label={selected.has(row.productId) ? tt('unmark') : tt('mark')}
       onPress={() => toggleRow(row)}
       palette={palette}
     />
   ) : null), [palette, selected, toggleRow]);
 
-  const count = formatCountLabel({ loading: loading || !loaded, error, total: rows.length, singular: 'produto', plural: 'produtos' });
-  const context = [count, meta?.from ? `vendas de ${meta.from} a ${meta.to}` : null].filter(Boolean).join(' · ');
+  const count = formatCountLabel({ loading: loading || !loaded, error, total: rows.length, singular: tt('unitProduct'), plural: tt('unitProducts') });
+  const context = [count, meta?.from ? tt('salesPeriod', { from: meta.from, to: meta.to }) : null].filter(Boolean).join(' · ');
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
-      <StockPageHeader context={context} help={HELP} palette={palette} />
+      <StockPageHeader context={context} help={tt('suggestionsHelp')} palette={palette} />
       <StockFilterBar
         palette={palette}
         selects={[
-          { key: 'period', label: 'Período', value: query.period, defaultValue: 'month', clearable: false, options: PERIOD_OPTIONS, onChange: value => changeQuery({ period: value }) },
-          { key: 'supplier', label: 'Fornecedor', value: supplier, defaultValue: '', options: supplierOptions, onChange: setSupplier },
+          { key: 'period', label: tt('filterPeriod'), value: query.period, defaultValue: 'month', clearable: false, options: PERIOD_OPTIONS, onChange: value => changeQuery({ period: value }) },
+          { key: 'supplier', label: tt('filterSupplier'), value: supplier, defaultValue: '', options: supplierOptions, onChange: setSupplier },
         ]}
         toggles={[
-          { key: 'onlyNeeded', label: 'Só o que precisa comprar', active: query.onlyNeeded, onToggle: () => changeQuery({ onlyNeeded: !query.onlyNeeded }) },
+          { key: 'onlyNeeded', label: tt('onlyNeeded'), active: query.onlyNeeded, onToggle: () => changeQuery({ onlyNeeded: !query.onlyNeeded }) },
         ]}
       />
       {query.period === 'custom' && (
         <View style={[uiStyles.filterBar, uiStyles.filterRow, { backgroundColor: palette.surface, alignItems: 'center' }]}>
-          <Text style={[uiStyles.selectLabel, { color: palette.textSecondary }]}>De</Text>
+          <Text style={[uiStyles.selectLabel, { color: palette.textSecondary }]}>{tt('dateFrom')}</Text>
           <TextInput style={[uiStyles.selectButton, { borderColor: palette.border, color: palette.text, minWidth: 120 }]} value={query.from}
-            onChangeText={from => setQuery(q => ({ ...q, from }))} placeholder="AAAA-MM-DD" maxLength={10} accessibilityLabel="Data inicial" />
-          <Text style={[uiStyles.selectLabel, { color: palette.textSecondary }]}>até</Text>
+            onChangeText={from => setQuery(q => ({ ...q, from }))} placeholder={tt('datePlaceholder')} placeholderTextColor={palette.textSecondary} maxLength={10} accessibilityLabel={tt('dateStart')} />
+          <Text style={[uiStyles.selectLabel, { color: palette.textSecondary }]}>{tt('dateTo')}</Text>
           <TextInput style={[uiStyles.selectButton, { borderColor: palette.border, color: palette.text, minWidth: 120 }]} value={query.to}
-            onChangeText={to => setQuery(q => ({ ...q, to }))} placeholder="AAAA-MM-DD" maxLength={10} accessibilityLabel="Data final" />
-          <StockSecondaryButton label="Aplicar" onPress={() => reload()} palette={palette} />
+            onChangeText={to => setQuery(q => ({ ...q, to }))} placeholder={tt('datePlaceholder')} placeholderTextColor={palette.textSecondary} maxLength={10} accessibilityLabel={tt('dateEnd')} />
+          <StockSecondaryButton label={tt('apply')} onPress={() => reload()} palette={palette} />
         </View>
       )}
       {!!error && !loading && (
-        <StockErrorAlert title="Não foi possível mostrar as sugestões" message={error.message} details={error.details} onRetry={() => reload()} palette={palette} />
+        <StockErrorAlert title={tt('suggestionsLoadError')} message={error.message} details={error.details} onRetry={() => reload()} palette={palette} />
       )}
       {loaded && !error && !loading && rows.length === 0 && (
         <StockEmptyState
           icon="check-circle-outline"
-          title={query.onlyNeeded ? 'Nada para comprar agora' : 'Nenhuma venda no período'}
-          message={query.onlyNeeded ? 'Nenhum produto ficou abaixo do necessário. Desligue "Só o que precisa comprar" para ver todos os vendidos.' : 'Escolha um período maior.'}
-          actionLabel={query.onlyNeeded ? 'Ver todos os vendidos' : 'Último mês'}
+          title={tt(query.onlyNeeded ? 'suggestionsEmpty' : 'suggestionsNoSales')}
+          message={tt(query.onlyNeeded ? 'suggestionsEmptyHint' : 'suggestionsNoSalesHint')}
+          actionLabel={tt(query.onlyNeeded ? 'showAllSold' : 'periodLastMonth')}
           onAction={() => changeQuery(query.onlyNeeded ? { onlyNeeded: false } : { period: 'month' })}
           palette={palette}
         />
@@ -228,9 +229,11 @@ export default function PurchaseSuggestionsPage() {
       <View style={[uiStyles.selectionFooter, { borderTopColor: palette.border, backgroundColor: palette.surface }]}>
         <View style={uiStyles.selectionFooterRow}>
           <Text style={[uiStyles.selectionSummary, { color: palette.text }]}>
-            {selection.count} {selection.count === 1 ? 'produto marcado' : 'produtos marcados'} · {formatQuantity(selection.units)} un · {formatMoney(selection.cost)}
+            {tt(selection.count === 1 ? 'selectionSummaryOne' : 'selectionSummaryMany', {
+              count: selection.count, units: formatQuantity(selection.units), cost: formatMoney(selection.cost),
+            })}
           </Text>
-          <StockSecondaryButton icon="cart-outline" label="Comprar marcados" onPress={buySelected} palette={palette} />
+          <StockSecondaryButton icon="cart-outline" label={tt('buySelected')} onPress={buySelected} palette={palette} />
           <StockPrimaryButton
             icon="file-document-edit-outline"
             label={resolveSuggestionActionLabel(drafts)}

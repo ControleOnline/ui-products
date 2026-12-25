@@ -1,6 +1,8 @@
 // Stock screens (ui-products#76): pure helpers shared by the movement history, balances,
 // purchase suggestions and locations pages. No React here, so node --test covers them.
 
+import { stockText, withStockText } from './stockText.js';
+
 export const MISSING_VALUE = '—';
 
 const toNumber = value => {
@@ -45,25 +47,27 @@ export const iriToId = value => {
 // The only map of location types (ui-products#79), used by the locations list, the location detail
 // and the location form. Values follow the inventory.type enum. `label` is the full name shown in the
 // form; `shortLabel` is the badge text in lists. Tones are theme tokens only (no marketplace colors).
+// Texts are translation getters (store products, type stock), read when the screen renders.
 export const INVENTORY_TYPES = [
-  {value: 'sales', label: 'Vendas', shortLabel: 'Vendas', icon: 'cart-outline', tone: 'info',
-    help: 'Estoque disponível para venda.'},
-  {value: 'internal', label: 'Interno', shortLabel: 'Interno', icon: 'home-outline', tone: 'brandSecondary',
-    help: 'Uso interno da empresa, fora da venda.'},
-  {value: 'consignment', label: 'Consignação', shortLabel: 'Consignação', icon: 'swap-horizontal', tone: 'brandSecondary',
-    help: 'Mercadoria de terceiros ou em poder de terceiros.'},
-  {value: 'damaged', label: 'Avariado', shortLabel: 'Avariado', icon: 'alert-circle-outline', tone: 'danger',
-    help: 'Itens com defeito ou danificados, fora da venda.'},
+  withStockText({value: 'sales', icon: 'cart-outline', tone: 'info'},
+    {label: 'typeSales', shortLabel: 'typeSales', help: 'typeSalesHelp'}),
+  withStockText({value: 'internal', icon: 'home-outline', tone: 'brandSecondary'},
+    {label: 'typeInternal', shortLabel: 'typeInternal', help: 'typeInternalHelp'}),
+  withStockText({value: 'consignment', icon: 'swap-horizontal', tone: 'brandSecondary'},
+    {label: 'typeConsignment', shortLabel: 'typeConsignment', help: 'typeConsignmentHelp'}),
+  withStockText({value: 'damaged', icon: 'alert-circle-outline', tone: 'danger'},
+    {label: 'typeDamaged', shortLabel: 'typeDamaged', help: 'typeDamagedHelp'}),
   // Marketplace warehouse (Mercado Livre Full): only informative, never counted as own stock (ui-products#42).
-  {value: 'fulfillment', label: 'Full (marketplace)', shortLabel: 'Full', icon: 'truck-fast-outline', tone: 'warning',
-    help: 'Estoque no armazém do marketplace; só informativo, não soma no estoque próprio.'},
+  withStockText({value: 'fulfillment', icon: 'truck-fast-outline', tone: 'warning'},
+    {label: 'typeFulfillment', shortLabel: 'typeFulfillmentShort', help: 'typeFulfillmentHelp'}),
 ];
 
 // "Padrão" is not a location type (ui-products#79). Empty, unknown and legacy values
 // ("default"/"warehouse") all read as "Sem tipo" with a dashed badge until the user picks a real type.
-export const UNTYPED_INVENTORY = Object.freeze({
-  value: '', label: 'Sem tipo', shortLabel: 'Sem tipo', icon: 'minus', tone: 'neutral', dashed: true, untyped: true,
-});
+export const UNTYPED_INVENTORY = Object.freeze(withStockText(
+  {value: '', icon: 'minus', tone: 'neutral', dashed: true, untyped: true},
+  {label: 'typeNone', shortLabel: 'typeNone'},
+));
 
 export const resolveInventoryType = type =>
   INVENTORY_TYPES.find(option => option.value === type) || UNTYPED_INVENTORY;
@@ -71,15 +75,15 @@ export const resolveInventoryType = type =>
 export const isKnownInventoryType = type => INVENTORY_TYPES.some(option => option.value === type);
 
 export const INVENTORY_TYPE_FILTER_OPTIONS = [
-  {value: '', label: 'Todos os tipos'},
-  ...INVENTORY_TYPES.map(option => ({value: option.value, label: option.shortLabel})),
+  withStockText({value: ''}, {label: 'allTypes'}),
+  ...INVENTORY_TYPES.map(option => ({value: option.value, get label() { return option.shortLabel; }})),
 ];
 
 // "Padrão" only as a mark of a location that is some product's default entry/exit location
 // (product.defaultInInventory / product.defaultOutInventory), never as a type.
 export const INVENTORY_DEFAULT_MARKS = [
-  {key: 'in', label: 'Padrão de entrada', productField: 'defaultInInventory'},
-  {key: 'out', label: 'Padrão de saída', productField: 'defaultOutInventory'},
+  withStockText({key: 'in', productField: 'defaultInInventory'}, {label: 'defaultInMark'}),
+  withStockText({key: 'out', productField: 'defaultOutInventory'}, {label: 'defaultOutMark'}),
 ];
 
 /**
@@ -94,20 +98,20 @@ export const isFulfillmentInventory = inventory => inventory?.type === 'fulfillm
 /* ─── Movement history ──────────────────────────────────────────────── */
 
 export const MOVEMENT_TYPES = {
-  sale: {label: 'Venda', tone: 'info'},
-  purchase: {label: 'Compra', tone: 'success'},
-  estimatedPurchase: {label: 'Compra estimada', tone: 'success', dashed: true},
-  transfer: {label: 'Transferência', tone: 'brand'},
-  loss: {label: 'Perda', tone: 'danger'},
+  sale: withStockText({tone: 'info'}, {label: 'movementSale'}),
+  purchase: withStockText({tone: 'success'}, {label: 'movementPurchase'}),
+  estimatedPurchase: withStockText({tone: 'success', dashed: true}, {label: 'movementEstimatedPurchase'}),
+  transfer: withStockText({tone: 'brand'}, {label: 'movementTransfer'}),
+  loss: withStockText({tone: 'danger'}, {label: 'movementLoss'}),
   unknown: {label: MISSING_VALUE, tone: 'neutral'},
 };
 
 export const MOVEMENT_TYPE_FILTER_OPTIONS = [
-  {value: '', label: 'Todos'},
-  {value: 'sale', label: 'Venda'},
-  {value: 'purchase', label: 'Compra'},
-  {value: 'transfer', label: 'Transferência'},
-  {value: 'loss', label: 'Perda'},
+  withStockText({value: ''}, {label: 'allMovementTypes'}),
+  withStockText({value: 'sale'}, {label: 'movementSale'}),
+  withStockText({value: 'purchase'}, {label: 'movementPurchase'}),
+  withStockText({value: 'transfer'}, {label: 'movementTransfer'}),
+  withStockText({value: 'loss'}, {label: 'movementLoss'}),
 ];
 
 const ESTIMATED_PURCHASE_APP = 'EstimatedPurchase';
@@ -158,7 +162,7 @@ export const resolveMovementLocation = (item, inventoryNames = {}) => {
     if (!side) return null;
     if (typeof side === 'object' && side.inventory) return side.inventory;
     const id = iriToId(side);
-    return id ? inventoryNames[id] || `Local #${id}` : null;
+    return id ? inventoryNames[id] || stockText('locationFallback', {id}) : null;
   };
   const inName = nameOf(item?.inInventory);
   const outName = nameOf(item?.outInventory);
@@ -168,19 +172,19 @@ export const resolveMovementLocation = (item, inventoryNames = {}) => {
 
 export const resolveProductName = product => {
   if (product && typeof product === 'object') {
-    return product.product || product.name || (product.id ? `Produto #${product.id}` : MISSING_VALUE);
+    return product.product || product.name || (product.id ? stockText('productFallback', {id: product.id}) : MISSING_VALUE);
   }
   const id = iriToId(product);
-  return id ? `Produto #${id}` : MISSING_VALUE;
+  return id ? stockText('productFallback', {id}) : MISSING_VALUE;
 };
 
 const PERIOD_DAYS = {'7d': 7, '30d': 30, '90d': 90};
 
 export const MOVEMENT_PERIOD_OPTIONS = [
-  {value: '', label: 'Todo o período'},
-  {value: '7d', label: 'Últimos 7 dias'},
-  {value: '30d', label: 'Últimos 30 dias'},
-  {value: '90d', label: 'Últimos 90 dias'},
+  withStockText({value: ''}, {label: 'periodAll'}),
+  withStockText({value: '7d'}, {label: 'periodLast7'}),
+  withStockText({value: '30d'}, {label: 'periodLast30'}),
+  withStockText({value: '90d'}, {label: 'periodLast90'}),
 ];
 
 const pad2 = n => String(n).padStart(2, '0');
@@ -218,9 +222,9 @@ export const buildMovementParams = (
 };
 
 export const MOVEMENT_DIRECTION_OPTIONS = [
-  {value: '', label: 'Entradas e saídas'},
-  {value: 'in', label: 'Só entradas'},
-  {value: 'out', label: 'Só saídas'},
+  withStockText({value: ''}, {label: 'directionAll'}),
+  withStockText({value: 'in'}, {label: 'directionIn'}),
+  withStockText({value: 'out'}, {label: 'directionOut'}),
 ];
 
 /* ─── Balances ──────────────────────────────────────────────────────── */
@@ -247,10 +251,10 @@ export const buildBalanceParams = ({inventoryId, belowMinimum = false, openSales
 
 /** The API answers {error} or a body without groups when it fails: never show that as "nothing to buy". */
 export const resolveSuggestionError = response => {
-  if (!response || typeof response !== 'object') return 'A API não devolveu dados da sugestão de compra.';
+  if (!response || typeof response !== 'object') return stockText('suggestionNoData');
   if (response.error) return String(response.error);
   if (response['hydra:description']) return String(response['hydra:description']);
-  if (!Array.isArray(response.groups)) return 'A resposta da API veio sem a lista de fornecedores (groups).';
+  if (!Array.isArray(response.groups)) return stockText('suggestionNoGroups');
   return null;
 };
 
@@ -281,7 +285,7 @@ export const summarizeSelection = (rows, selectedIds) => {
 /** Label of the main action: rebuild the open draft when there is one, otherwise create it. */
 export const resolveSuggestionActionLabel = drafts => {
   const ids = (Array.isArray(drafts) ? drafts : []).map(id => String(id)).filter(Boolean);
-  if (ids.length === 1) return `Atualizar pedido ${ids[0]} (rascunho)`;
-  if (ids.length > 1) return `Atualizar ${ids.length} pedidos (rascunho)`;
-  return 'Criar pedido de compra';
+  if (ids.length === 1) return stockText('updateDraftOne', {id: ids[0]});
+  if (ids.length > 1) return stockText('updateDraftMany', {count: ids.length});
+  return stockText('createPurchaseOrder');
 };
