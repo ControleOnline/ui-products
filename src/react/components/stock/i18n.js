@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { useStore } from '@store';
+import { prefetchStockTexts } from '../../domain/stockText';
 
 export { stockText as tt, stockCountText } from '../../domain/stockText';
 
@@ -9,5 +11,12 @@ export { stockText as tt, stockCountText } from '../../domain/stockText';
  * Translate hands the same mutated object to `setMessages` on every update, so `messages` keeps its
  * identity and a memo keyed on it never recomputes (raw keys stayed on screen — QA on ui-products#76).
  * The store snapshot is a new object on every translate commit.
+ * On mount it also fetches every stock text still missing, so texts read only later (empty states,
+ * counts) are already loaded instead of depending on ui-common's per-miss queue.
  */
-export const useStockTranslations = () => useStore('translate');
+export const useStockTranslations = () => {
+  useEffect(() => {
+    prefetchStockTexts();
+  }, []);
+  return useStore('translate');
+};

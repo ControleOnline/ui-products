@@ -1,6 +1,6 @@
 {
   "name": "@controleonline/ui-products",
-  "version": "1.0.68",
+  "version": "1.0.69",
   "author": "ControleOnline",
   "description": "ControleOnline products Quasar UI Component",
   "license": "MIT",
@@ -10,7 +10,7 @@
     "test:service-units": "node --test src/tests/react/domain/serviceUnitOptions.test.mjs src/tests/react/domain/mercadoLivreAutoPricing.test.mjs src/tests/react/domain/mercadoLivreCompetition.test.mjs",
     "test:product-form": "node --test src/tests/react/components/ProductForm.hookOrder.test.mjs",
     "test:category-form": "node --test src/tests/react/pages/ManagerCategoryFormModal.contract.test.mjs",
-    "test:auto-manage": "node --test src/tests/react/domain/autoManage.test.mjs src/tests/react/domain/inventoryStock.test.mjs src/tests/react/domain/fullSuggestion.test.mjs src/tests/react/domain/stockColumns.test.mjs",
+    "test:auto-manage": "node --test src/tests/react/domain/autoManage.test.mjs src/tests/react/domain/inventoryStock.test.mjs src/tests/react/domain/fullSuggestion.test.mjs src/tests/react/domain/stockColumns.test.mjs src/tests/react/domain/stockTextPrefetch.test.mjs",
     "test:cost-breakdown": "node --test src/tests/react/domain/productCostBreakdown.test.mjs",
     "test:coverage": "c8 --reporter=clover --report-dir coverage npm test"
   },
