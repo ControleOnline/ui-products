@@ -225,13 +225,13 @@ const ordersRoutes = [
   {
     name: 'FullSuggestionsPage',
     component: FullSuggestions,
-    options: {
+    options: () => ({
       headerShown: true,
       headerBackVisible: true,
-      title: 'Sugestão do Full',
+      title: stockText('linkFullSuggestion'),
       showCompanyFilter: true,
       companyFilterMode: 'icon',
-    },
+    }),
     initialParams: { store: 'product_inventories' },
   },
   {

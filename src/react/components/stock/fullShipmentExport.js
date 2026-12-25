@@ -1,5 +1,6 @@
 import { Platform, Share } from 'react-native';
 import { buildShipmentHtml, buildShipmentText } from '../../domain/fullSuggestion';
+import { tt } from './i18n';
 
 /**
  * Print / copy of the Full shipment list (ui-products#77). There is no backend print job for this list yet,
@@ -9,15 +10,15 @@ import { buildShipmentHtml, buildShipmentText } from '../../domain/fullSuggestio
 export const printShipment = async (rows, options) => {
   if (Platform.OS === 'web' && typeof window !== 'undefined') {
     const popup = window.open('', '_blank', 'width=800,height=900');
-    if (!popup) return 'O navegador bloqueou a janela de impressão. Libere pop-ups e tente de novo.';
+    if (!popup) return tt('fullPrintBlocked');
     popup.document.open();
     popup.document.write(buildShipmentHtml(rows, options));
     popup.document.close();
     popup.focus();
     popup.print();
-    return 'Lista aberta para impressão.';
+    return tt('fullPrintOpened');
   }
-  await Share.share({ message: buildShipmentText(rows, options), title: 'Envio ao Full' });
+  await Share.share({ message: buildShipmentText(rows, options), title: tt('fullShipmentTitle') });
   return '';
 };
 
@@ -25,8 +26,8 @@ export const copyShipment = async (rows, options) => {
   const text = buildShipmentText(rows, options);
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     await navigator.clipboard.writeText(text);
-    return 'Lista copiada.';
+    return tt('fullCopied');
   }
-  await Share.share({ message: text, title: 'Envio ao Full' });
+  await Share.share({ message: text, title: tt('fullShipmentTitle') });
   return '';
 };
