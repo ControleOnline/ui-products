@@ -57,9 +57,11 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
   };
 
   const validate = () => {
+    // Errors keep the text key and are translated on render: a text that arrives after the submit
+    // (re-render from useStockTranslations) replaces the humanized key (ui-products#79 QA).
     const errs = {};
-    if (!name.trim()) errs.name = tt('locationNameRequired');
-    if (!isKnownInventoryType(type)) errs.type = tt('locationTypeRequired');
+    if (!name.trim()) errs.name = 'locationNameRequired';
+    if (!isKnownInventoryType(type)) errs.type = 'locationTypeRequired';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -143,7 +145,7 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
           accessibilityLabel={tt('locationName')}
         />
         {!!errors.name && (
-          <Text style={[styles.fieldError, { color: palette.error }]}>{errors.name}</Text>
+          <Text style={[styles.fieldError, { color: palette.error }]}>{tt(errors.name)}</Text>
         )}
       </View>
 
@@ -220,7 +222,7 @@ const InventoryForm = forwardRef(({ inventory, onSaved, onSavingChange }, ref) =
           })}
         </View>
         {!!errors.type && (
-          <Text style={[styles.fieldError, { color: palette.error }]} accessibilityRole="alert">{errors.type}</Text>
+          <Text style={[styles.fieldError, { color: palette.error }]} accessibilityRole="alert">{tt(errors.type)}</Text>
         )}
       </View>
 
