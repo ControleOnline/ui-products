@@ -178,7 +178,7 @@ const ordersRoutes = [
     options: {
       headerShown: true,
       headerBackVisible: true,
-      title: 'Locais de Estoque',
+      title: 'Locais de estoque',
       showCompanyFilter: true,
       companyFilterMode: 'icon',
     },
@@ -191,8 +191,8 @@ const ordersRoutes = [
       headerShown: true,
       headerBackVisible: true,
       title: route.params?.inventory?._isNoInventory
-        ? 'Sem Local de Estoque'
-        : (route.params?.inventory?.inventory || 'Estoque'),
+        ? 'Produtos sem local'
+        : `Saldos de estoque · ${route.params?.inventory?.inventory || 'Local'}`,
     }),
     initialParams: { store: 'inventories' },
   },
@@ -202,7 +202,7 @@ const ordersRoutes = [
     options: {
       headerShown: true,
       headerBackVisible: true,
-      title: 'Histórico de Movimentações',
+      title: 'Histórico de movimentações',
       showCompanyFilter: true,
       companyFilterMode: 'icon',
     },
@@ -214,7 +214,7 @@ const ordersRoutes = [
     options: {
       headerShown: true,
       headerBackVisible: true,
-      title: 'Sugestões de Compra',
+      title: 'Sugestões de compra',
       showCompanyFilter: true,
       companyFilterMode: 'icon',
     },
