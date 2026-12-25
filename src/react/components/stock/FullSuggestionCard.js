@@ -4,7 +4,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StockBadge } from './StockUi';
 import styles from './stockUi.styles';
 import { formatQuantity } from '../../domain/inventoryStock';
-import { formatAllowedRule, formatMissingNotice } from '../../domain/fullSuggestion';
+import { formatAllowedRule, formatMissingNotice, formatSku } from '../../domain/fullSuggestion';
+import { tt } from './i18n';
 
 const Metric = ({ label, value, hint, palette }) => (
   <View style={[styles.metricCell, { flexBasis: '30%' }]}>
@@ -22,10 +23,10 @@ export const MissingNotice = ({ missing, palette, onOpenPurchase }) => {
   return (
     <View style={[styles.cardMetaRow, { borderLeftWidth: 3, borderLeftColor: warning, paddingLeft: 8 }]}>
       <MaterialCommunityIcons name="alert-outline" size={14} color={warning} />
-      <Text style={[styles.cardMeta, { color: palette.text, flexShrink: 1 }]}>{notice}: entra na Sugestão de compra</Text>
+      <Text style={[styles.cardMeta, { color: palette.text, flexShrink: 1 }]}>{tt('fullMissingGoesToPurchase', { notice })}</Text>
       {!!onOpenPurchase && (
-        <TouchableOpacity onPress={onOpenPurchase} accessibilityRole="link" accessibilityLabel="Ver na Sugestão de compra">
-          <Text style={[styles.linkText, { color: palette.primary }]}>Ver</Text>
+        <TouchableOpacity onPress={onOpenPurchase} accessibilityRole="link" accessibilityLabel={tt('fullSeeInPurchase')}>
+          <Text style={[styles.linkText, { color: palette.primary }]}>{tt('fullSee')}</Text>
         </TouchableOpacity>
       )}
     </View>
@@ -40,28 +41,28 @@ export default function FullSuggestionCard({ row, palette, onOpenPurchase }) {
       <View style={styles.cardTopRow}>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[styles.cardTitle, { color: palette.text }]} numberOfLines={2}>{row.productName}</Text>
-          {!!row.sku && <Text style={[styles.cardMeta, { color: palette.textSecondary }]}>SKU {row.sku}</Text>}
+          {!!row.sku && <Text style={[styles.cardMeta, { color: palette.textSecondary }]}>{formatSku(row.sku)}</Text>}
         </View>
         <View style={{ alignItems: 'flex-end' }}>
-          <Text style={[styles.metricLabel, { color: palette.textSecondary }]}>A enviar</Text>
+          <Text style={[styles.metricLabel, { color: palette.textSecondary }]}>{tt('fullColToSend')}</Text>
           <Text style={[styles.cardNumber, { color: row.toSend > 0 ? palette.primary : palette.textSecondary, fontSize: 22 }]}>
             {formatQuantity(row.toSend)}
           </Text>
         </View>
       </View>
-      {row.urgent && <StockBadge label="Abaixo do mínimo no Full" tone="danger" palette={palette} />}
+      {row.urgent && <StockBadge label={tt('fullBelowMinimum')} tone="danger" palette={palette} />}
       <View style={styles.metricGrid}>
         <Metric
-          label="No Full"
+          label={tt('fullColInFull')}
           value={formatQuantity(row.fullAvailable)}
-          hint={`ML: ${formatQuantity(row.fullExternalStock)}`}
+          hint={tt('fullMlHint', { quantity: formatQuantity(row.fullExternalStock) })}
           palette={palette}
         />
-        <Metric label="ML sugere" value={formatQuantity(row.mlSuggestion)} palette={palette} />
-        <Metric label="Permitido" value={formatQuantity(row.commitment)} hint={allowedRule} palette={palette} />
-        <Metric label="Mín / máx" value={`${formatQuantity(row.fullMinimum)} / ${formatQuantity(row.fullMaximum)}`} palette={palette} />
-        <Metric label="Na loja" value={formatQuantity(row.ownAvailable)} palette={palette} />
-        <Metric label="Vendas 30 d" value={formatQuantity(row.fullUnitsSold)} palette={palette} />
+        <Metric label={tt('fullColMlSuggests')} value={formatQuantity(row.mlSuggestion)} palette={palette} />
+        <Metric label={tt('fullColAllowed')} value={formatQuantity(row.commitment)} hint={allowedRule} palette={palette} />
+        <Metric label={tt('fullColRange')} value={`${formatQuantity(row.fullMinimum)} / ${formatQuantity(row.fullMaximum)}`} palette={palette} />
+        <Metric label={tt('fullColInStore')} value={formatQuantity(row.ownAvailable)} palette={palette} />
+        <Metric label={tt('fullColSold')} value={formatQuantity(row.fullUnitsSold)} palette={palette} />
       </View>
       <MissingNotice missing={row.missing} palette={palette} onOpenPurchase={onOpenPurchase} />
     </View>

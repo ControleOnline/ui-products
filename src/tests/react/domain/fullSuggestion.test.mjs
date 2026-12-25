@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { STOCK_TEXT_PT_BR, installStockTranslations } from './stockText.ptBR.mjs';
 
 import {
   buildFullSuggestionParams,
@@ -11,7 +16,11 @@ import {
   formatMissingNotice,
   normalizeFullSuggestion,
   resolveFullSuggestionError,
+  FULL_SORT_OPTIONS,
 } from '../../../react/domain/fullSuggestion.js';
+
+// Texts come from translations (store products, type stock): answer them from the pt-BR list.
+installStockTranslations();
 
 const apiItem = overrides => ({
   product_id: 10,
@@ -122,4 +131,34 @@ test('printable html escapes product names', () => {
   const html = buildShipmentHtml(rows);
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /&lt;script&gt;x&lt;\/script&gt;/);
+});
+
+test('texts follow translations that arrive after the rows were loaded', () => {
+  global.t = { t: () => undefined };
+  const { rows: [row] } = normalizeFullSuggestion({ items: [apiItem({ product_name: '' })], totals: {} });
+  assert.equal(row.productName, 'fullProductFallback');
+  assert.equal(FULL_SORT_OPTIONS[0].label, 'fullSortToSend');
+  installStockTranslations();
+  assert.equal(row.productName, 'Produto 10');
+  assert.equal(row.productLabel, 'Produto 10 · SKU CAN-01');
+  assert.equal(row.allowedLabel, '6 (40% · teto 6)');
+  assert.equal(FULL_SORT_OPTIONS[0].label, 'A enviar (maior primeiro)');
+  // Spread copies (DefaultTable rows) read the translated text.
+  assert.equal({ ...row }.productLabel, 'Produto 10 · SKU CAN-01');
+});
+
+test('every full* text used by the screen has a pt-BR text, and none is left over', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '../../../react');
+  const files = [
+    'domain/fullSuggestion.js',
+    'pages/FullSuggestions.js',
+    ...readdirSync(join(root, 'components/stock')).filter(f => /^(Full|full|useFull)/.test(f)).map(f => `components/stock/${f}`),
+  ];
+  const source = files.map(f => readFileSync(join(root, f), 'utf8')).join('\n');
+  // Text keys are the full* literals outside property access (`row.fullAvailable` fields are not quoted).
+  const fields = new Set(['fullAvailable', 'fullExternalStock', 'fullUnitsSold', 'fullMinimum', 'fullMaximum', 'fullInventoryId']);
+  const used = new Set(source.match(/'full[A-Z][A-Za-z]*'/g).map(k => k.slice(1, -1)).filter(k => !fields.has(k)));
+  const listed = Object.keys(STOCK_TEXT_PT_BR).filter(k => k.startsWith('full'));
+  assert.deepEqual([...used].filter(k => !STOCK_TEXT_PT_BR[k]), []);
+  assert.deepEqual(listed.filter(k => !used.has(k)), []);
 });

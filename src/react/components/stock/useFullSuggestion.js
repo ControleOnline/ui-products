@@ -5,6 +5,7 @@ import {
   normalizeFullSuggestion,
   resolveFullSuggestionError,
 } from '@controleonline/ui-products/src/react/domain/fullSuggestion';
+import { tt } from '@controleonline/ui-products/src/react/components/stock/i18n';
 
 const ENDPOINT = '/products/auto-manage/full-suggestion';
 const EMPTY = { rows: [], totals: null, settings: null };
@@ -20,8 +21,8 @@ export default function useFullSuggestion(companyId) {
   const load = useCallback(async ({ onlyToSend }) => {
     if (!companyId) {
       setState({ loading: false, loaded: true, ...EMPTY, error: {
-        message: 'Nenhuma empresa selecionada. Escolha a empresa no topo da tela e tente de novo.',
-        details: 'currentCompany vazio: a sugestão do Full precisa do parâmetro company.',
+        message: tt('fullErrorNoCompany'),
+        details: tt('fullErrorNoCompanyDetails'),
       } });
       return;
     }
@@ -34,7 +35,7 @@ export default function useFullSuggestion(companyId) {
       const problem = resolveFullSuggestionError(response);
       if (problem) {
         setState({ loading: false, loaded: true, ...EMPTY, error: {
-          message: 'A sugestão do Full não veio completa da API.',
+          message: tt('fullErrorIncomplete'),
           details: `${problem}\n${JSON.stringify(response)?.slice(0, 400) || ''}`,
         } });
         return;
@@ -42,7 +43,7 @@ export default function useFullSuggestion(companyId) {
       setState({ loading: false, loaded: true, error: null, ...normalizeFullSuggestion(response) });
     } catch (exception) {
       setState({ loading: false, loaded: true, ...EMPTY, error: {
-        message: 'Não foi possível carregar a sugestão do Full. Confira a conexão e tente de novo.',
+        message: tt('fullErrorLoad'),
         details: [
           `GET ${ENDPOINT}?${new URLSearchParams(params).toString()}`,
           exception?.status ? `HTTP ${exception.status}` : null,

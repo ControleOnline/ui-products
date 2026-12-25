@@ -3,8 +3,8 @@ import { Modal, ScrollView, Text, TouchableWithoutFeedback, View, useWindowDimen
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StockPrimaryButton, StockSecondaryButton } from './StockUi';
 import styles from './stockUi.styles';
-import { formatQuantity } from '../../domain/inventoryStock';
-import { buildShipmentList } from '../../domain/fullSuggestion';
+import { buildShipmentList, formatShipmentCount, formatSku, formatUnits } from '../../domain/fullSuggestion';
+import { tt } from './i18n';
 
 const COMPACT_BREAKPOINT = 768;
 
@@ -27,37 +27,36 @@ export default function FullShipmentSheet({ visible, rows, palette, onClose, onP
               style={[styles.sheet, !compact && styles.sheetCentered, { backgroundColor: palette.surface, maxHeight: '85%' }, !compact && { width: 520 }]}
               accessibilityViewIsModal
             >
-              <Text style={[styles.sheetTitle, { color: palette.text }]} accessibilityRole="header">Envio ao Full</Text>
+              <Text style={[styles.sheetTitle, { color: palette.text }]} accessibilityRole="header">{tt('fullShipmentTitle')}</Text>
               <View style={[styles.cardMetaRow, { marginHorizontal: 16, borderLeftWidth: 3, borderLeftColor: warning, paddingLeft: 8, marginBottom: 8 }]}>
                 <MaterialCommunityIcons name="information-outline" size={16} color={warning} />
                 <Text style={[styles.alertText, { color: palette.text, flex: 1 }]}>
-                  A transferência automática da loja para o Full ainda não está disponível. Imprima ou copie a lista
-                  para separar os produtos; nada é movido no estoque.
+                  {tt('fullShipmentNoTransfer')}
                 </Text>
               </View>
               <Text style={[styles.cardMeta, { color: palette.textSecondary, paddingHorizontal: 16 }]}>
-                {formatQuantity(units)} un em {items.length} {items.length === 1 ? 'produto' : 'produtos'}
+                {formatShipmentCount({ units, count: items.length })}
               </Text>
               <ScrollView style={{ marginTop: 8 }}>
                 {items.length === 0 && (
                   <Text style={[styles.alertText, { color: palette.textSecondary, paddingHorizontal: 16 }]}>
-                    Nenhum produto a enviar com os filtros atuais.
+                    {tt('fullShipmentEmpty')}
                   </Text>
                 )}
                 {items.map(row => (
                   <View key={row.key} style={[styles.sheetOption, { borderBottomWidth: 1, borderBottomColor: palette.border }]}>
                     <View style={{ flex: 1, minWidth: 0 }}>
                       <Text style={[styles.sheetOptionText, { color: palette.text }]} numberOfLines={2}>{row.productName}</Text>
-                      {!!row.sku && <Text style={[styles.cardMeta, { color: palette.textSecondary }]}>SKU {row.sku}</Text>}
+                      {!!row.sku && <Text style={[styles.cardMeta, { color: palette.textSecondary }]}>{formatSku(row.sku)}</Text>}
                     </View>
-                    <Text style={[styles.cardNumber, { color: palette.text }]}>{formatQuantity(row.toSend)} un</Text>
+                    <Text style={[styles.cardNumber, { color: palette.text }]}>{formatUnits(row.toSend)}</Text>
                   </View>
                 ))}
               </ScrollView>
               <View style={[styles.selectionFooterRow, { padding: 16, justifyContent: 'flex-end' }]}>
-                <StockSecondaryButton label="Fechar" onPress={onClose} palette={palette} />
-                <StockSecondaryButton icon="content-copy" label="Copiar lista" onPress={onCopy} palette={palette} />
-                <StockPrimaryButton icon="printer-outline" label="Imprimir lista" onPress={onPrint} disabled={items.length === 0} palette={palette} />
+                <StockSecondaryButton label={tt('fullClose')} onPress={onClose} palette={palette} />
+                <StockSecondaryButton icon="content-copy" label={tt('fullCopyList')} onPress={onCopy} palette={palette} />
+                <StockPrimaryButton icon="printer-outline" label={tt('fullPrintList')} onPress={onPrint} disabled={items.length === 0} palette={palette} />
               </View>
             </View>
           </TouchableWithoutFeedback>
