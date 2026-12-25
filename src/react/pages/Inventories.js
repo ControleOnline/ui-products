@@ -66,7 +66,7 @@ const LocationNameCell = ({ row }) => {
       numberOfLines={1}
       accessibilityRole="button"
       accessibilityLabel={tt('openBalancesOf', { name: row?.inventory })}
-      style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: '600', color: palette?.text }}
+      style={{ width: '100%', minWidth: 0, fontSize: 13, fontWeight: '600', color: palette?.text }}
     >
       {row?.inventory || '—'}
     </Text>
@@ -82,8 +82,6 @@ const DefaultMarksCell = ({ row }) => {
     : <Text style={{ color: palette.textSecondary }}>—</Text>;
 };
 
-const historyTitle = (key, fallback) =>
-  String(global.t?.t('orders', 'label', key) || '').replace(/^Tab\s+/i, '').trim() || fallback;
 
 /** Locations (ui-products#76): DefaultTable over inventories, real type badge and product totals. */
 export default function InventoriesPage() {
@@ -130,7 +128,9 @@ export default function InventoriesPage() {
   const columns = useMemo(() => [
     { name: 'inventory', label: tt('colLocation'), align: 'left', ...readOnly, cellComponent: LocationNameCell },
     { name: 'type', label: tt('colType'), align: 'left', ...readOnly, cellComponent: TypeCell },
-    stockColumn('products', tt('colProducts'), row => formatProductTotal(totals[String(row?.id)]), { align: 'right', palette }),
+    // Left like its header: DefaultTable does not align headers, so a right-aligned "0 produtos" sat under
+    // the next column (Design/UX on ui-products#76).
+    stockColumn('products', tt('colProducts'), row => formatProductTotal(totals[String(row?.id)]), { palette }),
     { name: 'marks', label: tt('colDefault'), align: 'left', ...readOnly, cellComponent: DefaultMarksCell },
   ], [palette, totals, translations]); // eslint-disable-line react-hooks/exhaustive-deps
   // Translations in the deps: the name cell's accessible label is translated on render.
@@ -151,8 +151,9 @@ export default function InventoriesPage() {
     <StockSecondaryButton icon="pencil-outline" label={tt('edit')} onPress={() => openEdit(row)} palette={palette} />
   ), [openEdit, palette]);
 
-  const lossTitle = historyTitle('tab_loss', tt('losses'));
-  const transferTitle = historyTitle('tab_transfer', tt('transfers'));
+  // Own stock texts: the orders `tab_loss`/`tab_transfer` labels showed internal codes ("Aba perda - 1164").
+  const lossTitle = tt('losses');
+  const transferTitle = tt('transfers');
   const links = [
     { key: 'suggestions', icon: 'cart-arrow-down', label: tt('linkPurchaseSuggestions'), onPress: () => navigation.navigate('PurchaseSuggestionsPage') },
     { key: 'full', icon: 'truck-fast-outline', label: tt('linkFullSuggestion'), onPress: () => navigation.navigate('FullSuggestionsPage') },
@@ -187,6 +188,7 @@ export default function InventoriesPage() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
       <StockPageHeader
+        title={tt('titleLocations')}
         context={count}
         help={HELP_KEYS.map(key => tt(key)).join(' ')}
         palette={palette}

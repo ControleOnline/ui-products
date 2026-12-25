@@ -9,6 +9,7 @@ import {
   buildBalanceParams,
   buildMovementParams,
   flattenSuggestionGroups,
+  formatDate,
   formatQuantity,
   formatSignedQuantity,
   INVENTORY_TYPES,
@@ -191,4 +192,14 @@ test('every pt-BR stock text is filled and accented text is kept', () => {
 test('every stock text fits the 255-char translate column (longer texts are saved cut off)', () => {
   const tooLong = Object.entries(STOCK_TEXT_PT_BR).filter(([, text]) => text.length > 255).map(([key]) => key);
   assert.deepEqual(tooLong, []);
+});
+
+test('sales period dates show in pt-BR, never as ISO (Design/UX on ui-products#76)', () => {
+  // A plain calendar date keeps its day in every timezone (no UTC midnight shift).
+  assert.equal(formatDate('2026-11-26'), '26/11/2026');
+  assert.equal(formatDate('2026-12-25'), '25/12/2026');
+  assert.equal(formatDate(new Date(2026, 0, 5, 10, 30).toISOString()), '05/01/2026');
+  assert.equal(formatDate(''), MISSING_VALUE);
+  assert.equal(formatDate(null), MISSING_VALUE);
+  assert.equal(formatDate('ontem'), 'ontem');
 });

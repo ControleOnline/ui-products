@@ -25,6 +25,7 @@ import uiStyles from '@controleonline/ui-products/src/react/components/stock/sto
 import { buildPurchaseItems, toIsoDate } from '@controleonline/ui-products/src/react/domain/autoManage';
 import {
   flattenSuggestionGroups,
+  formatDate,
   formatMoney,
   formatQuantity,
   resolveSuggestionActionLabel,
@@ -169,11 +170,11 @@ export default function PurchaseSuggestionsPage() {
 
   const showEmpty = loaded && !error && !loading && rows.length === 0;
   const count = formatCountLabel({ loading: loading || !loaded, error, total: rows.length, singular: tt('unitProduct'), plural: tt('unitProducts') });
-  const context = [count, meta?.from ? tt('salesPeriod', { from: meta.from, to: meta.to }) : null].filter(Boolean).join(' · ');
+  const context = [count, meta?.from ? tt('salesPeriod', { from: formatDate(meta.from), to: formatDate(meta.to) }) : null].filter(Boolean).join(' · ');
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
-      <StockPageHeader context={context} help={HELP_KEYS.map(key => tt(key)).join(' ')} palette={palette} />
+      <StockPageHeader title={tt('linkPurchaseSuggestions')} context={context} help={HELP_KEYS.map(key => tt(key)).join(' ')} palette={palette} />
       <StockFilterBar
         palette={palette}
         selects={[
@@ -244,7 +245,7 @@ export default function PurchaseSuggestionsPage() {
               count: selection.count, units: formatQuantity(selection.units), cost: formatMoney(selection.cost),
             })}
           </Text>
-          <StockSecondaryButton icon="cart-outline" label={tt('buySelected')} onPress={buySelected} palette={palette} />
+          <StockSecondaryButton icon="cart-outline" label={tt('buySelected')} onPress={buySelected} disabled={selection.count === 0} palette={palette} />
           <StockPrimaryButton
             icon="file-document-edit-outline"
             label={resolveSuggestionActionLabel(drafts)}

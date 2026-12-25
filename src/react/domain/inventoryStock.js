@@ -32,6 +32,20 @@ export const formatDateTime = iso => {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
 
+/**
+ * Calendar date in pt-BR (dd/mm/aaaa). A plain "aaaa-mm-dd" is read as a local date — `new Date('2026-11-26')`
+ * is UTC midnight and would show the previous day west of Greenwich. Unparseable values come back unchanged.
+ */
+export const formatDate = value => {
+  if (!value) return MISSING_VALUE;
+  const plain = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value).trim());
+  if (plain) return `${plain[3]}/${plain[2]}/${plain[1]}`;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+};
+
 export const toIri = value => (typeof value === 'string' ? value : value?.['@id'] || null);
 
 export const iriToId = value => {

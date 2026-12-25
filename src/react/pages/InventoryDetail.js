@@ -116,7 +116,12 @@ export default function InventoryDetailPage({ route }) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
+      {/* The location *name* is in the title ("Saldos de estoque · Loja"), so the user knows which balances
+          are on screen; the context line keeps the type and the count (Design/UX on ui-products#76). */}
       <StockPageHeader
+        title={isNoInventory
+          ? tt('linkProductsWithoutLocation')
+          : tt('titleBalances', { name: inventory?.inventory || tt('locationFallback', { id: inventory?.id }) })}
         context={[typeLabel, count].filter(Boolean).join(' · ')}
         help={tt('balancesHelp')}
         palette={palette}
