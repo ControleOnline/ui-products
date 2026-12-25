@@ -66,7 +66,6 @@ const styles = StyleSheet.create({
   },
   typeOptionTextActive: { fontWeight: '700' },
 
-  savingText: { fontSize: 13 },
 });
 
 export default styles;

@@ -99,6 +99,8 @@ export default function InventoriesPage() {
 
   const [modalVisible, setModalVisible] = useState(false);
   const [selected, setSelected] = useState(null);
+  // Mirrors InventoryForm's in-flight save: the footer Salvar turns into a disabled "Salvando…" (ui-products#78 prototype).
+  const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState('');
   const hideToast = useCallback(() => setToast(''), []);
   const [totalsVersion, setTotalsVersion] = useState(0);
@@ -109,7 +111,7 @@ export default function InventoriesPage() {
 
   const openCreate = () => { setSelected(null); setModalVisible(true); };
   const openEdit = useCallback(inv => { setSelected(inv); setModalVisible(true); }, []);
-  const closeModal = () => { setModalVisible(false); setSelected(null); };
+  const closeModal = () => { setModalVisible(false); setSelected(null); setSaving(false); };
   const handleSaved = () => {
     closeModal();
     setToast(tt('locationSaved'));
@@ -164,11 +166,15 @@ export default function InventoriesPage() {
   const saveButton = (
     <TouchableOpacity
       key="save"
-      style={[styles.modalSaveButton, { backgroundColor: palette.buttonBackground }, compact && { flex: 0, width: '100%' }]}
+      style={[styles.modalSaveButton, { backgroundColor: palette.buttonBackground }, compact && { flex: 0, width: '100%' }, saving && { opacity: 0.6 }]}
       onPress={() => formRef.current?.submit()}
+      disabled={saving}
       accessibilityRole="button"
+      accessibilityState={{ disabled: saving, busy: saving }}
     >
-      <Text style={[styles.modalSaveButtonText, { color: palette.buttonText }]}>{tt('save')}</Text>
+      <Text style={[styles.modalSaveButtonText, { color: palette.buttonText }]} accessibilityLiveRegion="polite">
+        {tt(saving ? 'saving' : 'save')}
+      </Text>
     </TouchableOpacity>
   );
   const cancelButton = (
@@ -272,7 +278,7 @@ export default function InventoriesPage() {
           </View>
           <ScrollView style={styles.modalScroll} keyboardShouldPersistTaps="handled">
             <View style={styles.modalBody}>
-              <InventoryForm ref={formRef} inventory={selected} onSaved={handleSaved} />
+              <InventoryForm ref={formRef} inventory={selected} onSaved={handleSaved} onSavingChange={setSaving} />
             </View>
           </ScrollView>
           {/* Phone: Salvar on top, full width; desktop: Cancelar on the left, Salvar on the right. */}
