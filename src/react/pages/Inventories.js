@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -7,9 +7,15 @@ import { useStore } from '@store';
 import AnimatedModal from '@controleonline/ui-common/src/react/components/AnimatedModal';
 import DefaultTable from '@controleonline/ui-default/src/react/components/table/DefaultTable';
 import InventoryForm from '@controleonline/ui-products/src/react/components/InventoryForm';
-import InventoryCard, { formatProductTotal } from '@controleonline/ui-products/src/react/components/stock/InventoryCard';
+import InventoryCard, {
+  InventoryDefaultMarks,
+  InventoryTypeBadge,
+  formatProductTotal,
+} from '@controleonline/ui-products/src/react/components/stock/InventoryCard';
+import StockFilterBar from '@controleonline/ui-products/src/react/components/stock/StockFilterBar';
 import useStockPalette from '@controleonline/ui-products/src/react/components/stock/useStockPalette';
 import useInventoryTotals from '@controleonline/ui-products/src/react/components/stock/useInventoryTotals';
+import useInventoryDefaultMarks from '@controleonline/ui-products/src/react/components/stock/useInventoryDefaultMarks';
 import {
   StockEmptyState,
   StockErrorAlert,
@@ -20,7 +26,7 @@ import {
   formatCountLabel,
   useLoadedOnce,
 } from '@controleonline/ui-products/src/react/components/stock/StockUi';
-import { resolveInventoryType } from '@controleonline/ui-products/src/react/domain/inventoryStock';
+import { INVENTORY_TYPE_FILTER_OPTIONS, resolveInventoryDefaultMarks } from '@controleonline/ui-products/src/react/domain/inventoryStock';
 import { styles, inlineStyle_223_8 } from './Inventories.styles';
 
 /* Sentinel para produtos sem local de estoque */
@@ -35,8 +41,27 @@ export const NO_INVENTORY_SENTINEL = {
 const STORE = 'inventories';
 const COMPACT_BREAKPOINT = 768;
 const HELP = 'Locais onde o estoque fica guardado. O tipo define o uso: Vendas e Interno contam como estoque próprio, '
-  + 'Consignação e Avariado ficam separados, e Full (marketplace) é o depósito do Mercado Livre, só informativo.';
+  + 'Consignação e Avariado ficam separados, e Full (marketplace) é o depósito do Mercado Livre, só informativo. '
+  + '"Padrão de entrada" e "Padrão de saída" não são tipos: marcam o local que algum produto usa como padrão.';
 const readOnly = { sortable: false, filter: false, editable: false };
+
+// Table cells only receive {row, column}; palette and default marks come through this context so the
+// cells re-render when the marks finish loading without rebuilding the column list (ui-products#79).
+const LocationCellsContext = createContext({ palette: null, marks: {} });
+
+const TypeCell = ({ row }) => {
+  const { palette } = useContext(LocationCellsContext);
+  return palette ? <InventoryTypeBadge type={row?.type} palette={palette} /> : null;
+};
+
+const DefaultMarksCell = ({ row }) => {
+  const { palette, marks } = useContext(LocationCellsContext);
+  if (!palette) return null;
+  const counts = marks[String(row?.id)];
+  return resolveInventoryDefaultMarks(counts).length > 0
+    ? <InventoryDefaultMarks counts={counts} palette={palette} />
+    : <Text style={{ color: palette.textSecondary }}>—</Text>;
+};
 
 const historyTitle = (key, fallback) =>
   String(global.t?.t('orders', 'label', key) || '').replace(/^Tab\s+/i, '').trim() || fallback;
@@ -59,6 +84,8 @@ export default function InventoriesPage() {
   const [totalsVersion, setTotalsVersion] = useState(0);
   const formRef = useRef(null);
   const totals = useInventoryTotals(items, totalsVersion);
+  const defaultMarks = useInventoryDefaultMarks(items, currentCompany?.id, totalsVersion);
+  const [typeFilter, setTypeFilter] = useState('');
 
   const openCreate = () => { setSelected(null); setModalVisible(true); };
   const openEdit = useCallback(inv => { setSelected(inv); setModalVisible(true); }, []);
@@ -72,8 +99,8 @@ export default function InventoriesPage() {
   const openDetail = useCallback(inv => navigation.navigate('InventoryDetail', { inventory: inv }), [navigation]);
 
   const requestParams = useMemo(
-    () => ({ people: currentCompany?.id, 'order[inventory]': 'ASC' }),
-    [currentCompany?.id],
+    () => ({ people: currentCompany?.id, 'order[inventory]': 'ASC', ...(typeFilter ? { type: typeFilter } : {}) }),
+    [currentCompany?.id, typeFilter],
   );
 
   // Columns read totals through a ref so the list of columns stays stable.
@@ -81,13 +108,21 @@ export default function InventoriesPage() {
   totalsRef.current = totals;
   const columns = useMemo(() => [
     { name: 'inventory', label: 'Local', align: 'left', ...readOnly },
-    { name: 'type', label: 'Tipo', align: 'left', ...readOnly, format: value => resolveInventoryType(value).label },
+    { name: 'type', label: 'Tipo', align: 'left', ...readOnly, cellComponent: TypeCell },
     { name: 'products', label: 'Produtos', align: 'right', ...readOnly, format: (_v, _c, row) => formatProductTotal(totalsRef.current[String(row?.id)]) },
+    { name: 'defaultMarks', label: 'Padrão', align: 'left', ...readOnly, cellComponent: DefaultMarksCell },
   ], []);
+  const cellsContext = useMemo(() => ({ palette, marks: defaultMarks }), [palette, defaultMarks]);
 
   const renderCard = useCallback(({ item }) => (
-    <InventoryCard inventory={item} total={totals[String(item?.id)]} palette={palette} onOpen={() => openDetail(item)} />
-  ), [openDetail, palette, totals]);
+    <InventoryCard
+      inventory={item}
+      total={totals[String(item?.id)]}
+      defaultCounts={defaultMarks[String(item?.id)]}
+      palette={palette}
+      onOpen={() => openDetail(item)}
+    />
+  ), [defaultMarks, openDetail, palette, totals]);
 
   const renderRowActions = useCallback(({ row }) => (
     <StockSecondaryButton icon="pencil-outline" label="Editar" onPress={() => openEdit(row)} palette={palette} />
@@ -137,6 +172,12 @@ export default function InventoriesPage() {
       >
         {links.map(link => <StockSecondaryButton key={link.key} icon={link.icon} label={link.label} onPress={link.onPress} palette={palette} />)}
       </ScrollView>
+      <StockFilterBar
+        palette={palette}
+        selects={[
+          { key: 'type', label: 'Tipo', value: typeFilter, defaultValue: '', options: INVENTORY_TYPE_FILTER_OPTIONS, onChange: setTypeFilter },
+        ]}
+      />
       {!!error && !isLoading && (
         <StockErrorAlert
           title="Não foi possível carregar os locais"
@@ -146,7 +187,17 @@ export default function InventoriesPage() {
           palette={palette}
         />
       )}
-      {loadedOnce && !error && !isLoading && Number(totalItems) === 0 && (
+      {loadedOnce && !error && !isLoading && Number(totalItems) === 0 && !!typeFilter && (
+        <StockEmptyState
+          icon="filter-off-outline"
+          title="Nenhum local deste tipo"
+          message="Troque o tipo no filtro ou veja todos os locais."
+          actionLabel="Ver todos os tipos"
+          onAction={() => setTypeFilter('')}
+          palette={palette}
+        />
+      )}
+      {loadedOnce && !error && !isLoading && Number(totalItems) === 0 && !typeFilter && (
         <StockEmptyState
           icon="warehouse"
           title="Nenhum local de estoque"
@@ -158,6 +209,7 @@ export default function InventoriesPage() {
       )}
       <View style={{ flex: 1 }}>
         {!!currentCompany?.id && (
+          <LocationCellsContext.Provider value={cellsContext}>
           <DefaultTable
             storeName={STORE}
             presentationColumns={columns}
@@ -177,8 +229,9 @@ export default function InventoriesPage() {
             showTotalItemsInFooter
             summary={false}
             accentColor={palette.primary}
-            visibleColumnsPreferenceKey="inventories:v2"
+            visibleColumnsPreferenceKey="inventories:v3"
           />
+          </LocationCellsContext.Provider>
         )}
       </View>
       {compact && (
