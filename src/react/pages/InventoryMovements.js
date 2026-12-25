@@ -107,6 +107,7 @@ export default function InventoryMovementsPage({ route }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
       <StockPageHeader
+        title={tt('linkMovementHistory')}
         context={[locationName, count].filter(Boolean).join(' · ')}
         help={tt('movementsHelp')}
         palette={palette}

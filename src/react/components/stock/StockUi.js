@@ -5,8 +5,9 @@ import styles from './stockUi.styles';
 import { tt } from './i18n';
 
 /**
- * White header under the navigation title: one context line (location, count) and the "?" button
- * holding the long explanation. `title` is only for screens without a navigation header.
+ * White header of the stock screens: title, one context line (location, count) and the "?" button holding
+ * the long explanation. The app layout does not draw the navigation title on web (desktop or phone), so
+ * every stock screen passes its own `title` (Design/UX on ui-products#76).
  */
 export const StockPageHeader = ({ title, context, help, palette, actions = null }) => {
   const [helpOpen, setHelpOpen] = useState(false);
@@ -53,12 +54,14 @@ export const StockPrimaryButton = ({ label, icon, onPress, palette, disabled = f
   </TouchableOpacity>
 );
 
-export const StockSecondaryButton = ({ label, icon, onPress, palette, accessibilityLabel }) => (
+export const StockSecondaryButton = ({ label, icon, onPress, palette, accessibilityLabel, disabled = false }) => (
   <TouchableOpacity
-    style={[styles.secondaryButton, { borderColor: palette.border, backgroundColor: palette.surface }]}
+    style={[styles.secondaryButton, { borderColor: palette.border, backgroundColor: palette.surface, opacity: disabled ? 0.5 : 1 }]}
     onPress={onPress}
+    disabled={disabled}
     accessibilityRole="button"
     accessibilityLabel={accessibilityLabel || label}
+    accessibilityState={{ disabled }}
   >
     {!!icon && <MaterialCommunityIcons name={icon} size={16} color={palette.text} />}
     {!!label && <Text style={[styles.secondaryButtonText, { color: palette.text }]}>{label}</Text>}
