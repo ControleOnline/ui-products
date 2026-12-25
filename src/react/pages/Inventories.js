@@ -144,7 +144,8 @@ export default function InventoriesPage() {
       palette={palette}
       onOpen={() => openDetail(item)}
     />
-  ), [defaultMarks, openDetail, palette, totals]);
+  ), [defaultMarks, openDetail, palette, totals, translations]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Translations in the deps: a late text (the default marks, ui-products#79) re-renders the phone cards.
 
   const renderRowActions = useCallback(({ row }) => (
     <StockSecondaryButton icon="pencil-outline" label={tt('edit')} onPress={() => openEdit(row)} palette={palette} />

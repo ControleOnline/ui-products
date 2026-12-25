@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 
 import { STOCK_TEXT_PT_BR } from './stockText.ptBR.mjs';
 import { STOCK_TEXT_KEYS } from '../../../react/domain/stockTextKeys.js';
-import { missingStockTextKeys, prefetchStockTexts } from '../../../react/domain/stockText.js';
+import {
+  missingStockTextKeys,
+  prefetchStockTexts,
+  requestLateStockText,
+  resetLateStockTextRequests,
+} from '../../../react/domain/stockText.js';
 
 // Fake ui-common Translate: a bucket of known texts plus the resolve/persist calls the prefetch uses.
 const fakeTranslator = (known = {}, { fail = false } = {}) => {
@@ -64,4 +69,34 @@ test('a failed resolve does not throw and does not persist', async () => {
   const translator = fakeTranslator({}, { fail: true });
   assert.equal(await prefetchStockTexts(translator), false);
   assert.equal(translator.calls.persist, 0);
+});
+
+const nextTick = () => new Promise(resolve => setTimeout(resolve, 5));
+
+test('a stock text first read after mount is requested explicitly, once, with its same-tick siblings', async () => {
+  resetLateStockTextRequests();
+  const translator = fakeTranslator({ ...STOCK_TEXT_PT_BR, defaultInMark: undefined, defaultOutMark: undefined });
+  requestLateStockText('defaultInMark', translator);
+  requestLateStockText('defaultOutMark', translator);
+  requestLateStockText('defaultInMark', translator);
+  await nextTick();
+  await nextTick();
+  assert.deepEqual(translator.calls.resolve.map(c => c.company), [4, 1], 'one request per cached company');
+  assert.deepEqual([...translator.calls.resolve[0].requests[0].keys].sort(), ['defaultInMark', 'defaultOutMark']);
+  assert.equal(translator.calls.persist, 1, 'the commit re-renders the screens');
+
+  // Already asked for: never requested again, even if the API had no row (no request loop on re-render).
+  requestLateStockText('defaultInMark', fakeTranslator({}));
+  await nextTick();
+  assert.equal(translator.calls.resolve.length, 2);
+});
+
+test('the late path skips cached texts, unknown keys and translators without buckets', async () => {
+  resetLateStockTextRequests();
+  const translator = fakeTranslator({ ...STOCK_TEXT_PT_BR });
+  requestLateStockText('defaultInMark', translator);
+  requestLateStockText('notAStockKey', translator);
+  requestLateStockText('defaultOutMark', { t: () => 'x' });
+  await nextTick();
+  assert.equal(translator.calls.resolve.length, 0);
 });
