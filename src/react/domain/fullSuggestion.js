@@ -1,5 +1,8 @@
 // "Sugestão do Full" (ui-products#77): pure helpers over GET /products/auto-manage/full-suggestion
 // (api-platform-products#84). No React here, so node --test covers every rule.
+// Every text comes from translations (store `products`, type `stock`, keys `full*`) and is read when shown,
+// never at load time: translations can arrive after the rows (QA on ui-products#76/#77).
+import { stockText, withStockText } from './stockText.js';
 
 const toNumber = value => {
   if (value === null || value === undefined || value === '') return null;
@@ -13,10 +16,10 @@ const formatCount = value => toCount(value).toLocaleString('pt-BR', { maximumFra
 
 /** A body without `items[]` or `totals` is an API problem, never an empty list. */
 export const resolveFullSuggestionError = response => {
-  if (!response || typeof response !== 'object') return 'Resposta vazia da API.';
+  if (!response || typeof response !== 'object') return stockText('fullErrorEmptyResponse');
   if (response.error) return String(response.error);
-  if (!Array.isArray(response.items)) return 'A resposta não trouxe items[].';
-  if (!response.totals || typeof response.totals !== 'object') return 'A resposta não trouxe totals.';
+  if (!Array.isArray(response.items)) return stockText('fullErrorNoItems');
+  if (!response.totals || typeof response.totals !== 'object') return stockText('fullErrorNoTotals');
   return null;
 };
 
@@ -26,11 +29,28 @@ export const resolveFullSuggestionError = response => {
  */
 export const isFullUrgent = row => row.fullMinimum > 0 && row.fullAvailable < row.fullMinimum;
 
+const defineTextGetter = (row, prop, get) => {
+  Object.defineProperty(row, prop, { enumerable: true, configurable: true, get });
+};
+
+/** "SKU CAN-01". */
+export const formatSku = sku => stockText('fullSkuLabel', { sku });
+
+/** "4 un". */
+export const formatUnits = value => stockText('fullUnits', { quantity: formatCount(value) });
+
+/** "5 un em 2 produtos". */
+export const formatShipmentCount = ({ units, count }) => stockText('fullShipmentCount', {
+  units: formatCount(units),
+  count: formatCount(count),
+  products: stockText(count === 1 ? 'fullProductOne' : 'fullProductMany'),
+});
+
 export const normalizeFullSuggestionRow = item => {
   const row = {
     key: `${item.product_id}-${item.full_product_inventory_id ?? item.full_inventory_id ?? ''}`,
     productId: item.product_id,
-    productName: String(item.product_name || '').trim() || `Produto ${item.product_id}`,
+    apiProductName: String(item.product_name || '').trim(),
     sku: item.sku ? String(item.sku) : '',
     unity: item.unity || '',
     fullInventoryId: item.full_inventory_id ?? null,
@@ -48,11 +68,15 @@ export const normalizeFullSuggestionRow = item => {
     missing: toCount(item.missing),
   };
   row.urgent = isFullUrgent(row);
-  // Desktop grid labels (DefaultTable cells show one field each).
-  row.productLabel = row.sku ? `${row.productName} · SKU ${row.sku}` : row.productName;
   row.rangeLabel = `${formatCount(row.fullMinimum)} / ${formatCount(row.fullMaximum)}`;
-  const rule = formatAllowedRule(row);
-  row.allowedLabel = rule ? `${formatCount(row.commitment)} (${rule})` : formatCount(row.commitment);
+  // Texts are getters: they follow translations that arrive after the rows were loaded.
+  defineTextGetter(row, 'productName', () => row.apiProductName || stockText('fullProductFallback', { id: row.productId }));
+  // Desktop grid labels (DefaultTable cells show one field each).
+  defineTextGetter(row, 'productLabel', () => (row.sku ? `${row.productName} · ${formatSku(row.sku)}` : row.productName));
+  defineTextGetter(row, 'allowedLabel', () => {
+    const rule = formatAllowedRule(row);
+    return rule ? `${formatCount(row.commitment)} (${rule})` : formatCount(row.commitment);
+  });
   return row;
 };
 
@@ -82,9 +106,9 @@ const normalizeText = value => String(value || '')
   .toLowerCase();
 
 export const FULL_SORT_OPTIONS = [
-  { value: 'toSend', label: 'A enviar (maior primeiro)' },
-  { value: 'sold', label: 'Vendas 30 dias' },
-  { value: 'name', label: 'Nome do produto' },
+  withStockText({ value: 'toSend' }, { label: 'fullSortToSend' }),
+  withStockText({ value: 'sold' }, { label: 'fullSortSold' }),
+  withStockText({ value: 'name' }, { label: 'fullSortName' }),
 ];
 
 const SORTERS = {
@@ -108,15 +132,14 @@ export const filterFullSuggestionRows = (rows, { search = '', urgentOnly = false
 export const formatMissingNotice = missing => {
   const n = toCount(missing);
   if (n <= 0) return '';
-  const units = n.toLocaleString('pt-BR');
-  return n === 1 ? `Falta ${units} unidade na loja` : `Faltam ${units} unidades na loja`;
+  return stockText(n === 1 ? 'fullMissingOne' : 'fullMissingMany', { quantity: n.toLocaleString('pt-BR') });
 };
 
 /** "40% · teto 12" — why "A enviar" can be lower than what Mercado Livre suggests. */
 export const formatAllowedRule = row => {
   const parts = [];
   if (row.limitPct !== null) parts.push(`${row.limitPct.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`);
-  if (row.cap !== null && row.cap > 0) parts.push(`teto ${row.cap.toLocaleString('pt-BR')}`);
+  if (row.cap !== null && row.cap > 0) parts.push(stockText('fullCapRule', { cap: row.cap.toLocaleString('pt-BR') }));
   return parts.join(' · ');
 };
 
@@ -131,9 +154,10 @@ export const buildShipmentText = (rows, { companyName = '', date = new Date() } 
   const { items, units } = buildShipmentList(rows);
   const pad = n => String(n).padStart(2, '0');
   const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
-  const header = [`Envio ao Full${companyName ? ` · ${companyName}` : ''} · ${day}`];
-  const lines = items.map(row => `${row.toSend.toLocaleString('pt-BR')} un · ${row.productName}${row.sku ? ` (SKU ${row.sku})` : ''}`);
-  return [...header, ...lines, `Total: ${units.toLocaleString('pt-BR')} un em ${items.length} ${items.length === 1 ? 'produto' : 'produtos'}`].join('\n');
+  const header = [`${stockText('fullShipmentTitle')}${companyName ? ` · ${companyName}` : ''} · ${day}`];
+  const lines = items.map(row => `${formatUnits(row.toSend)} · ${row.productName}${row.sku ? ` (${formatSku(row.sku)})` : ''}`);
+  const total = stockText('fullShipmentTotal', { count: formatShipmentCount({ units, count: items.length }) });
+  return [...header, ...lines, total].join('\n');
 };
 
 const escapeHtml = value => String(value ?? '')
@@ -146,14 +170,17 @@ const escapeHtml = value => String(value ?? '')
 /** Printable HTML of the shipment (web print window). Every value is escaped. */
 export const buildShipmentHtml = (rows, { companyName = '', date = new Date() } = {}) => {
   const { items, units } = buildShipmentList(rows);
-  const title = `Envio ao Full${companyName ? ` · ${companyName}` : ''}`;
+  const title = `${stockText('fullShipmentTitle')}${companyName ? ` · ${companyName}` : ''}`;
+  const total = stockText('fullShipmentTotal', { count: formatShipmentCount({ units, count: items.length }) });
   const body = items.map(row => `<tr><td>${escapeHtml(row.productName)}</td><td>${escapeHtml(row.sku)}</td>`
     + `<td class="n">${escapeHtml(row.toSend.toLocaleString('pt-BR'))}</td><td class="c">☐</td></tr>`).join('');
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>`
     + '<style>body{font-family:sans-serif;margin:24px}table{border-collapse:collapse;width:100%}'
-    + 'th,td{border-bottom:1px solid #ccc;padding:6px;text-align:left}.n{text-align:right}.c{text-align:center}</style></head><body>'
-    + `<h2>${escapeHtml(title)}</h2><p>${escapeHtml(date.toLocaleDateString('pt-BR'))} · do estoque da loja para o Full</p>`
-    + `<table><thead><tr><th>Produto</th><th>SKU</th><th class="n">A enviar</th><th class="c">Conferido</th></tr></thead><tbody>${body}</tbody></table>`
-    + `<p><strong>Total: ${escapeHtml(units.toLocaleString('pt-BR'))} un em ${items.length} ${items.length === 1 ? 'produto' : 'produtos'}</strong></p>`
+    + 'th,td{border-bottom:1px solid silver;padding:6px;text-align:left}.n{text-align:right}.c{text-align:center}</style></head><body>'
+    + `<h2>${escapeHtml(title)}</h2><p>${escapeHtml(date.toLocaleDateString('pt-BR'))} · ${escapeHtml(stockText('fullShipmentRoute'))}</p>`
+    + `<table><thead><tr><th>${escapeHtml(stockText('fullColProduct'))}</th><th>${escapeHtml(stockText('fullColSku'))}</th>`
+    + `<th class="n">${escapeHtml(stockText('fullColToSend'))}</th><th class="c">${escapeHtml(stockText('fullColChecked'))}</th></tr></thead>`
+    + `<tbody>${body}</tbody></table>`
+    + `<p><strong>${escapeHtml(total)}</strong></p>`
     + '</body></html>';
 };
