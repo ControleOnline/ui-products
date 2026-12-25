@@ -166,7 +166,7 @@ export default function InventoriesPage() {
   const saveButton = (
     <TouchableOpacity
       key="save"
-      style={[styles.modalSaveButton, { backgroundColor: palette.buttonBackground }, compact && { flex: 0, width: '100%' }, saving && { opacity: 0.6 }]}
+      style={[styles.modalSaveButton, { backgroundColor: palette.buttonBackground }, compact && styles.modalFooterButtonCompact, saving && { opacity: 0.6 }]}
       onPress={() => formRef.current?.submit()}
       disabled={saving}
       accessibilityRole="button"
@@ -178,7 +178,7 @@ export default function InventoriesPage() {
     </TouchableOpacity>
   );
   const cancelButton = (
-    <TouchableOpacity key="cancel" style={[styles.modalCancelButton, { borderColor: palette.border }, compact && { flex: 0, width: '100%' }]} onPress={closeModal} accessibilityRole="button">
+    <TouchableOpacity key="cancel" style={[styles.modalCancelButton, { borderColor: palette.border }, compact && styles.modalFooterButtonCompact]} onPress={closeModal} accessibilityRole="button">
       <Text style={[styles.modalCancelButtonText, { color: palette.textSecondary }]}>{tt('cancel')}</Text>
     </TouchableOpacity>
   );

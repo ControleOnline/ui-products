@@ -121,6 +121,9 @@ const styles = StyleSheet.create({
   modalCancelButtonText: { fontSize: 15, fontWeight: '600', color: '#64748B' },
   modalSaveButton: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center' },
   modalSaveButtonText: { fontSize: 15, fontWeight: '700', color: '#fff' },
+  // Phone footer stacks the buttons; on web `flex: 0` let them shrink and clipped the label ("Salvando…",
+  // ui-products#78), so they keep their own height with the 48 px touch target.
+  modalFooterButtonCompact: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', width: '100%', minHeight: 48, justifyContent: 'center' },
 });
 
 export { skeletonStyles, styles }
