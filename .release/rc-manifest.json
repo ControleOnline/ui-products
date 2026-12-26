@@ -1,20 +1,28 @@
 {
-  "version": "1.0.59",
-  "rc": 2,
-  "branch": "rc/1.0.59-rc.2",
-  "baseMaster": "41b07ba8b1d87bc1ce4795a60a0ae710028c888d",
-  "baseStaging": "944dbfe0108fbe0c825b4132d6980311d13beb07",
-  "baseTag": "v1.0.58",
+  "version": "1.0.76",
+  "rc": 1,
+  "branch": "rc/1.0.76-rc.1",
+  "baseMaster": "d7c7725474957b2bee388b90aad076651a115c6e",
+  "baseStaging": "ca15a3e40b1fe51c027026f7e798a530c83748d8",
+  "sourceSnapshot": "3100a08a5e7a96b11eabc6547af7d2ed1c48609f",
   "tasks": [
-    75
+    76,
+    77,
+    78,
+    79
+  ],
+  "coveredIssues": [
+    75,
+    76,
+    77,
+    78,
+    79
   ],
   "taskRepository": "ControleOnline/ui-products",
   "frozen": true,
   "repositories": {
-    "ControleOnline/ui-products": "944dbfe0108fbe0c825b4132d6980311d13beb07"
+    "ControleOnline/ui-products": "3100a08a5e7a96b11eabc6547af7d2ed1c48609f"
   },
-  "preserves": "rc/1.0.59-rc.1 (staging: task-75 já aplicada)",
-  "validation": {
-    "rc2": "Sobre o staging (rc.1 preservada). Só package.json: version -> 1.0.59, necessário para publicar o pacote (api-platform-products#75)."
-  }
+  "policy": "agents-brain-community#649 / CON-1546: publicacao imediata (regra temporaria 22/12), homologacao dispensada (24/12), RC unico congelado com todo o staging (23/12)",
+  "force_deploy": true
 }
