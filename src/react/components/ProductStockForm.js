@@ -11,6 +11,7 @@ import {
   buildInventoryShowcaseMap,
   getShowcaseChannelMeta,
 } from './stock/showcaseChannelMeta';
+import ProductDefaultMarkBadges from './stock/ProductDefaultMarkBadges';
 
 import {
   MovementModal,
@@ -399,22 +400,12 @@ const ProductStockForm = ({ ProductId, rootNavigation }) => {
                     </View>
                   )}
                   {/* badges padrão */}
-                  {(isDefaultIn || isDefaultOut) && (
-                    <View style={styles.badgesRow}>
-                      {isDefaultOut && (
-                        <View style={[styles.badge, { backgroundColor: '#FFF7ED' }]}>
-                          <MaterialCommunityIcons name="arrow-up-circle-outline" size={10} color="#D97706" />
-                          <Text style={[styles.badgeText, { color: '#D97706' }]}>Saída Padrão</Text>
-                        </View>
-                      )}
-                      {isDefaultIn && (
-                        <View style={[styles.badge, { backgroundColor: '#EFF6FF' }]}>
-                          <MaterialCommunityIcons name="arrow-down-circle-outline" size={10} color="#2563EB" />
-                          <Text style={[styles.badgeText, { color: '#2563EB' }]}>Entrada Padrão</Text>
-                        </View>
-                      )}
-                    </View>
-                  )}
+                  <ProductDefaultMarkBadges
+                    isDefaultIn={isDefaultIn}
+                    isDefaultOut={isDefaultOut}
+                    palette={brandColors}
+                    styles={styles}
+                  />
                   {/* grid de valores — sempre exibido, zeros em vermelho quando sem estoque */}
                   <View style={styles.snapshotGrid}>
                     <View style={[styles.snapshotCell, availCellBg && { backgroundColor: availCellBg }]}>

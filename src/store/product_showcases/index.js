@@ -119,6 +119,42 @@ export default {
         },
       },
       {
+        sortable: false,
+        editable: true,
+        name: 'useStock',
+        align: 'left',
+        label: 'Usar estoque',
+        list: [
+          {value: true, label: 'Sim'},
+          {value: false, label: 'Não'},
+        ],
+        format(value) {
+          return value === true ? 'Sim' : value === false ? 'Não' : '';
+        },
+        saveFormat(value) {
+          const v = value?.value ?? value;
+          return v === true || v === 'true' ? true : v === false || v === 'false' ? false : null;
+        },
+      },
+      {
+        sortable: false,
+        editable: true,
+        name: 'showOutOfStock',
+        align: 'left',
+        label: 'Exibir sem estoque',
+        list: [
+          {value: true, label: 'Sim'},
+          {value: false, label: 'Não'},
+        ],
+        format(value) {
+          return value === true ? 'Sim' : value === false ? 'Não' : '';
+        },
+        saveFormat(value) {
+          const v = value?.value ?? value;
+          return v === true || v === 'true' ? true : v === false || v === 'false' ? false : null;
+        },
+      },
+      {
         sortable: true,
         name: 'active',
         align: 'left',
