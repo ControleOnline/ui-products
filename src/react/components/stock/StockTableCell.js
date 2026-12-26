@@ -15,9 +15,14 @@ export const StockColumnsProvider = ({ columns, children }) => (
 // Same size/weight as DefaultInput's read text, so these cells match the other DefaultTable grids.
 // Full width, not `flex: 1`: the DefaultTable cell is a column centered vertically, and `flex: 1` stretched
 // the text to the row height, pinning it to the top of taller rows (Locais — Design/UX on ui-products#76).
-const StockTextCell = ({ row, column }) => {
+/** Current version of a cell's column (falls back to the one DefaultTable handed the cell). */
+export const useLiveStockColumn = column => {
   const columns = useContext(StockColumnsContext);
-  const live = (Array.isArray(columns) && columns.find(item => item.name === column?.name)) || column;
+  return (Array.isArray(columns) && columns.find(item => item.name === column?.name)) || column;
+};
+
+const StockTextCell = ({ row, column }) => {
+  const live = useLiveStockColumn(column);
   return (
     <Text
       numberOfLines={1}

@@ -1,11 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useStore } from '@store';
 import DefaultTable from '@controleonline/ui-default/src/react/components/table/DefaultTable';
 import StockFilterBar from '@controleonline/ui-products/src/react/components/stock/StockFilterBar';
-import FullSuggestionCard, { MissingNotice } from '@controleonline/ui-products/src/react/components/stock/FullSuggestionCard';
+import FullSuggestionCard from '@controleonline/ui-products/src/react/components/stock/FullSuggestionCard';
+import { buildFullGridColumns } from '@controleonline/ui-products/src/react/components/stock/FullGridColumns';
+import { StockColumnsProvider } from '@controleonline/ui-products/src/react/components/stock/StockTableCell';
 import FullSuggestionSummary from '@controleonline/ui-products/src/react/components/stock/FullSuggestionSummary';
 import FullShipmentSheet from '@controleonline/ui-products/src/react/components/stock/FullShipmentSheet';
 import useFullSuggestion from '@controleonline/ui-products/src/react/components/stock/useFullSuggestion';
@@ -14,6 +15,7 @@ import { copyShipment, printShipment } from '@controleonline/ui-products/src/rea
 import {
   StockEmptyState,
   StockErrorAlert,
+  StockGridArea,
   StockPageHeader,
   StockPrimaryButton,
   StockSecondaryButton,
@@ -21,33 +23,16 @@ import {
 } from '@controleonline/ui-products/src/react/components/stock/StockUi';
 import { tt, stockCountText, useStockTranslations } from '@controleonline/ui-products/src/react/components/stock/i18n';
 import { formatQuantity } from '@controleonline/ui-products/src/react/domain/inventoryStock';
-import { FULL_SORT_OPTIONS, filterFullSuggestionRows } from '@controleonline/ui-products/src/react/domain/fullSuggestion';
+import { FULL_SORT_OPTIONS, filterFullSuggestionRows, hasShipment } from '@controleonline/ui-products/src/react/domain/fullSuggestion';
 
 const STORE = 'full_suggestions';
 // The translate column holds 255 characters, so the help text comes in parts.
 const HELP_KEYS = ['fullHelp', 'fullHelpAllowed', 'fullHelpStock'];
-const readOnly = { sortable: false, filter: false, editable: false };
-const quantity = value => formatQuantity(value);
-// [field, translation key, align, format]. Labels are translated on every render (see buildColumns).
-const COLUMNS = [
-  ['productLabel', 'fullColProduct', 'left'],
-  ['toSend', 'fullColToSend', 'right', quantity],
-  ['fullAvailable', 'fullColInFull', 'right', quantity],
-  ['fullExternalStock', 'fullColMlInFull', 'right', quantity],
-  ['rangeLabel', 'fullColRange', 'right'],
-  ['fullUnitsSold', 'fullColSold', 'right', quantity],
-  ['mlSuggestion', 'fullColMlSuggests', 'right', quantity],
-  ['allowedLabel', 'fullColAllowed', 'right'],
-  ['ownAvailable', 'fullColInStore', 'right', quantity],
-];
-const buildColumns = () => COLUMNS.map(([name, key, align, format]) => ({
-  name, label: tt(key), align, ...readOnly, ...(format ? { format } : {}),
-}));
 
 /** Sugestão do Full (ui-products#77): what to send from the own stock to the Full, in DefaultTable. */
 export default function FullSuggestionsPage() {
   const navigation = useNavigation();
-  useStockTranslations(); // re-render when translations arrive
+  const translations = useStockTranslations(); // re-render when translations arrive
   const palette = useStockPalette();
   const { currentCompany } = useStore('people').getters;
   const { load, loading, loaded, error, rows: allRows, totals, settings } = useFullSuggestion(currentCompany?.id);
@@ -82,19 +67,14 @@ export default function FullSuggestionsPage() {
     }
   };
 
-  // Memoized on the translated texts themselves, not on the `messages` object: the translator can update
-  // that object in place, which would leave raw keys in the headers (QA on ui-products#76).
-  const columnLabels = COLUMNS.map(([, key]) => tt(key)).join('|');
-  const columns = useMemo(buildColumns, [columnLabels]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Keyed on the translate store snapshot (see useStockTranslations); cells read these columns live through
+  // StockColumnsProvider, as on the #76 grids.
+  const columns = useMemo(() => buildFullGridColumns(palette), [palette, translations]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const renderCard = useCallback(
     ({ item }) => <FullSuggestionCard row={item} palette={palette} onOpenPurchase={openPurchase} />,
     [palette, openPurchase],
   );
-  // Desktop grid: urgency and the store gap stay visible next to the row, not only in the phone card.
-  const renderRowActions = useCallback(({ row }) => (row.missing > 0 || row.urgent ? (
-    <MissingNotice missing={row.missing} palette={palette} onOpenPurchase={openPurchase} />
-  ) : null), [palette, openPurchase]);
 
   let count = '';
   if (!error) count = loading || !loaded ? tt('loading') : stockCountText(rows.length, 'fullProductOne', 'fullProductMany');
@@ -104,10 +84,12 @@ export default function FullSuggestionsPage() {
     settings?.referenceDays ? tt('fullSalesDays', { days: settings.referenceDays }) : null,
   ].filter(Boolean).join(' · ');
 
+  // Nothing to print or send while loading, on error or with no product to send (Design/UX on #77).
+  const canShip = loaded && !loading && !error && hasShipment(rows);
   const headerActions = (
     <>
-      <StockSecondaryButton icon="printer-outline" label={tt('fullPrintList')} onPress={() => runExport(printShipment)} palette={palette} />
-      <StockPrimaryButton icon="truck-fast-outline" label={tt('fullGenerateShipment')} onPress={() => setSheetOpen(true)} disabled={!loaded || !!error} palette={palette} />
+      <StockSecondaryButton icon="printer-outline" label={tt('fullPrintList')} onPress={() => runExport(printShipment)} disabled={!canShip} palette={palette} />
+      <StockPrimaryButton icon="truck-fast-outline" label={tt('fullGenerateShipment')} onPress={() => setSheetOpen(true)} disabled={!canShip} palette={palette} />
     </>
   );
 
@@ -122,8 +104,8 @@ export default function FullSuggestionsPage() {
   else if (onlyToSend) emptyMessage = tt('fullEmptyOnlyToSend');
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }} edges={['bottom']}>
-      <StockPageHeader context={context} help={HELP_KEYS.map(key => tt(key)).join(' ')} palette={palette} actions={headerActions} />
-      {!error && <FullSuggestionSummary totals={totals} palette={palette} />}
+      <StockPageHeader title={tt('linkFullSuggestion')} context={context} help={HELP_KEYS.map(key => tt(key)).join(' ')} palette={palette} actions={headerActions} />
+      {!error && <FullSuggestionSummary totals={totals} palette={palette} onOpenPurchase={openPurchase} />}
       <StockFilterBar
         palette={palette}
         search={{ label: tt('fullSearch'), value: search, onChange: setSearch, placeholder: tt('fullSearchPlaceholder') }}
@@ -136,7 +118,13 @@ export default function FullSuggestionsPage() {
         ]}
       />
       {!!error && !loading && (
-        <StockErrorAlert title={tt('fullErrorTitle')} message={error.message} details={error.details} onRetry={() => reload()} palette={palette} />
+        <StockErrorAlert
+          title={tt('fullErrorTitle')}
+          message={error.messageKey ? tt(error.messageKey) : error.message}
+          details={error.detailsKey ? tt(error.detailsKey) : error.details}
+          onRetry={() => reload()}
+          palette={palette}
+        />
       )}
       {showEmpty && (
         <StockEmptyState
@@ -148,33 +136,32 @@ export default function FullSuggestionsPage() {
           palette={palette}
         />
       )}
-      <View style={{ flex: 1 }}>
-        {/* One empty state only: the card above replaces the table's own "Empty" row (QA on ui-products#76). */}
-        {!error && !showEmpty && (
-          <DefaultTable
-            storeName={STORE}
-            data={rows}
-            isLoading={loading}
-            onRefresh={() => reload()}
-            presentationColumns={columns}
-            renderCard={renderCard}
-            rowActionsComponent={renderRowActions}
-            pinRowActions={false}
-            rowActionsWidth={260}
-            initialViewMode="table"
-            paginationMode="pages"
-            pageSize={20}
-            add={false}
-            showSearch={false}
-            showColumnFiltersButton={false}
-            showAdministrativeTools={false}
-            showTotalItemsInFooter
-            summary={false}
-            accentColor={palette.primary}
-            visibleColumnsPreferenceKey="full-suggestions:v1"
-          />
+      {/* One empty state only: the card above replaces the table's own "Empty" row (QA on ui-products#76). */}
+      <StockGridArea hidden={showEmpty}>
+        {!error && (
+          <StockColumnsProvider columns={columns}>
+            <DefaultTable
+              storeName={STORE}
+              data={rows}
+              isLoading={loading}
+              onRefresh={() => reload()}
+              presentationColumns={columns}
+              renderCard={renderCard}
+              initialViewMode="table"
+              paginationMode="pages"
+              pageSize={20}
+              add={false}
+              showSearch={false}
+              showColumnFiltersButton={false}
+              showAdministrativeTools={false}
+              showTotalItemsInFooter={false}
+              summary={false}
+              accentColor={palette.primary}
+              visibleColumnsPreferenceKey="full-suggestions:v2"
+            />
+          </StockColumnsProvider>
         )}
-      </View>
+      </StockGridArea>
       <FullShipmentSheet
         visible={sheetOpen}
         rows={rows}
