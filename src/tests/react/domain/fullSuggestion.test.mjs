@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { isStockColumnName } from '../../../react/domain/stockColumns.js';
 import { STOCK_TEXT_PT_BR, installStockTranslations } from './stockText.ptBR.mjs';
 
 import {
@@ -17,6 +18,8 @@ import {
   normalizeFullSuggestion,
   resolveFullSuggestionError,
   FULL_SORT_OPTIONS,
+  FULL_GRID_COLUMNS,
+  hasShipment,
 } from '../../../react/domain/fullSuggestion.js';
 
 // Texts come from translations (store products, type stock): answer them from the pt-BR list.
@@ -163,4 +166,23 @@ test('every full* text used by the screen has a pt-BR text, and none is left ove
   assert.deepEqual(listed.filter(k => !used.has(k)), []);
   // The translate column holds 255 characters.
   assert.deepEqual(listed.filter(k => STOCK_TEXT_PT_BR[k].length > 255), []);
+});
+
+test('desktop grid: single lowercase names, translated headers and every cell filled from the row', () => {
+  const { rows: [row] } = normalizeFullSuggestion(response);
+  assert.deepEqual(FULL_GRID_COLUMNS.filter(c => !isStockColumnName(c.name)).map(c => c.name), []);
+  assert.deepEqual(FULL_GRID_COLUMNS.filter(c => !STOCK_TEXT_PT_BR[c.key]).map(c => c.key), []);
+  const cells = Object.fromEntries(FULL_GRID_COLUMNS.map(c => [c.name, c.text(row)]));
+  assert.equal(cells.product, 'Caneca Azul · SKU CAN-01');
+  assert.equal(cells.tosend, '4');
+  assert.match(cells.range, /^\d+ \/ \d+$/);
+  assert.deepEqual(Object.entries(cells).filter(([, v]) => v === undefined || v === null || v === '-').map(([k]) => k), []);
+});
+
+test('print and send need at least one product to send', () => {
+  const { rows } = normalizeFullSuggestion(response);
+  assert.equal(hasShipment(rows), true);
+  assert.equal(hasShipment(rows.filter(r => !(r.toSend > 0))), false);
+  assert.equal(hasShipment([]), false);
+  assert.equal(hasShipment(undefined), false);
 });

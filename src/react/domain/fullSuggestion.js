@@ -184,3 +184,25 @@ export const buildShipmentHtml = (rows, { companyName = '', date = new Date() } 
     + `<p><strong>${escapeHtml(total)}</strong></p>`
     + '</body></html>';
 };
+
+/** Print/send only make sense with at least one product to send (Design/UX on ui-products#77). */
+export const hasShipment = rows => buildShipmentList(Array.isArray(rows) ? rows : []).items.length > 0;
+
+const countOrBlank = value => (toNumber(value) === null ? '' : formatCount(value));
+
+/**
+ * Desktop grid of the Sugestão do Full: { name, key (header text), align, text(row) }. Names are single
+ * lowercase words and every cell is drawn from `text(row)` (see domain/stockColumns): with camelCase field
+ * names DefaultTable showed "Product Label"/"To Send" headers and "-" in every cell (Design/UX on #77).
+ */
+export const FULL_GRID_COLUMNS = [
+  { name: 'product', key: 'fullColProduct', align: 'left', text: row => row?.productLabel },
+  { name: 'tosend', key: 'fullColToSend', align: 'right', text: row => countOrBlank(row?.toSend) },
+  { name: 'infull', key: 'fullColInFull', align: 'right', text: row => countOrBlank(row?.fullAvailable) },
+  { name: 'mlinfull', key: 'fullColMlInFull', align: 'right', text: row => countOrBlank(row?.fullExternalStock) },
+  { name: 'range', key: 'fullColRange', align: 'right', text: row => row?.rangeLabel },
+  { name: 'sold', key: 'fullColSold', align: 'right', text: row => countOrBlank(row?.fullUnitsSold) },
+  { name: 'mlsuggests', key: 'fullColMlSuggests', align: 'right', text: row => countOrBlank(row?.mlSuggestion) },
+  { name: 'allowed', key: 'fullColAllowed', align: 'right', text: row => row?.allowedLabel },
+  { name: 'instore', key: 'fullColInStore', align: 'right', text: row => countOrBlank(row?.ownAvailable) },
+];

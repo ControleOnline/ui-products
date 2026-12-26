@@ -5,7 +5,6 @@ import {
   normalizeFullSuggestion,
   resolveFullSuggestionError,
 } from '@controleonline/ui-products/src/react/domain/fullSuggestion';
-import { tt } from '@controleonline/ui-products/src/react/components/stock/i18n';
 
 const ENDPOINT = '/products/auto-manage/full-suggestion';
 const EMPTY = { rows: [], totals: null, settings: null };
@@ -13,6 +12,8 @@ const EMPTY = { rows: [], totals: null, settings: null };
 /**
  * Loads the Full suggestion (api-platform-products#84). Every failure — no company, HTTP error or a body
  * without items/totals — becomes an error with technical details, never a silent empty list (ui-products#77).
+ * The error keeps translation keys (`messageKey`, `detailsKey`), translated by the page when drawn: a failure
+ * before the translations arrived froze the raw key "fullErrorLoad" on screen (Design/UX on #77).
  */
 export default function useFullSuggestion(companyId) {
   const [state, setState] = useState({ loading: false, loaded: false, error: null, ...EMPTY });
@@ -21,8 +22,8 @@ export default function useFullSuggestion(companyId) {
   const load = useCallback(async ({ onlyToSend }) => {
     if (!companyId) {
       setState({ loading: false, loaded: true, ...EMPTY, error: {
-        message: tt('fullErrorNoCompany'),
-        details: tt('fullErrorNoCompanyDetails'),
+        messageKey: 'fullErrorNoCompany',
+        detailsKey: 'fullErrorNoCompanyDetails',
       } });
       return;
     }
@@ -35,7 +36,7 @@ export default function useFullSuggestion(companyId) {
       const problem = resolveFullSuggestionError(response);
       if (problem) {
         setState({ loading: false, loaded: true, ...EMPTY, error: {
-          message: tt('fullErrorIncomplete'),
+          messageKey: 'fullErrorIncomplete',
           details: `${problem}\n${JSON.stringify(response)?.slice(0, 400) || ''}`,
         } });
         return;
@@ -43,7 +44,7 @@ export default function useFullSuggestion(companyId) {
       setState({ loading: false, loaded: true, error: null, ...normalizeFullSuggestion(response) });
     } catch (exception) {
       setState({ loading: false, loaded: true, ...EMPTY, error: {
-        message: tt('fullErrorLoad'),
+        messageKey: 'fullErrorLoad',
         details: [
           `GET ${ENDPOINT}?${new URLSearchParams(params).toString()}`,
           exception?.status ? `HTTP ${exception.status}` : null,
