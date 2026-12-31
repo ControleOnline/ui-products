@@ -5,7 +5,7 @@ export const STOCK_TEXT_KEYS = Object.freeze([
   'typeSales', 'typeSalesHelp', 'typeInternal', 'typeInternalHelp', 'typeConsignment', 'typeConsignmentHelp',
   'typeDamaged', 'typeDamagedHelp', 'typeFulfillment', 'typeFulfillmentShort', 'typeFulfillmentHelp',
   'typeNone', 'allTypes', 'defaultInMark', 'defaultOutMark', 'movementSale', 'movementPurchase',
-  'movementEstimatedPurchase', 'movementTransfer', 'movementLoss', 'allMovementTypes', 'periodAll',
+  'movementTransfer', 'movementLoss', 'allMovementTypes', 'periodAll',
   'periodLast7', 'periodLast30', 'periodLast90', 'periodLastWeek', 'periodLastMonth', 'periodCustom',
   'directionAll', 'directionIn', 'directionOut', 'directionEntry', 'directionExit', 'locationFallback',
   'productFallback', 'orderNumber', 'noSupplier', 'noLocation', 'suggestionNoData', 'suggestionNoGroups',
