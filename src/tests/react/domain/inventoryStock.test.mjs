@@ -33,7 +33,6 @@ installStockTranslations();
 test('movement type comes from the order type, never from a missing inventory side', () => {
   assert.equal(resolveMovementType({orderType: 'sale'}), 'sale');
   assert.equal(resolveMovementType({orderType: 'purchase'}), 'purchase');
-  assert.equal(resolveMovementType({orderType: 'purchase', app: 'EstimatedPurchase'}), 'estimatedPurchase');
   assert.equal(resolveMovementType({orderType: 'transfer'}), 'transfer');
   assert.equal(resolveMovementType({orderType: 'loss'}), 'loss');
   // Not loaded yet / unknown order: no "Perda" by default.

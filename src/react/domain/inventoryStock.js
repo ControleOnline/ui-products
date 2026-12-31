@@ -114,7 +114,6 @@ export const isFulfillmentInventory = inventory => inventory?.type === 'fulfillm
 export const MOVEMENT_TYPES = {
   sale: withStockText({tone: 'info'}, {label: 'movementSale'}),
   purchase: withStockText({tone: 'success'}, {label: 'movementPurchase'}),
-  estimatedPurchase: withStockText({tone: 'success', dashed: true}, {label: 'movementEstimatedPurchase'}),
   transfer: withStockText({tone: 'brand'}, {label: 'movementTransfer'}),
   loss: withStockText({tone: 'danger'}, {label: 'movementLoss'}),
   unknown: {label: MISSING_VALUE, tone: 'neutral'},
@@ -128,18 +127,13 @@ export const MOVEMENT_TYPE_FILTER_OPTIONS = [
   withStockText({value: 'loss'}, {label: 'movementLoss'}),
 ];
 
-const ESTIMATED_PURCHASE_APP = 'EstimatedPurchase';
-
 /**
  * Type of a movement comes from the order type (never from a missing inventory side):
- * sale → Venda, purchase → Compra (app EstimatedPurchase → Compra estimada), transfer, loss.
+ * sale → Venda, purchase → Compra, transfer, loss.
  */
 export const resolveMovementType = order => {
   const orderType = String(order?.orderType || '').toLowerCase();
-  if (orderType === 'purchase') {
-    return order?.app === ESTIMATED_PURCHASE_APP ? 'estimatedPurchase' : 'purchase';
-  }
-  if (orderType === 'sale' || orderType === 'transfer' || orderType === 'loss') return orderType;
+  if (['sale', 'purchase', 'transfer', 'loss'].includes(orderType)) return orderType;
   return 'unknown';
 };
 

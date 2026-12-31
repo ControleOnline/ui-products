@@ -22,7 +22,6 @@ export const STOCK_TEXT_PT_BR = {
   // Movement types, filters and directions
   movementSale: 'Venda',
   movementPurchase: 'Compra',
-  movementEstimatedPurchase: 'Compra estimada',
   movementTransfer: 'Transferência',
   movementLoss: 'Perda',
   allMovementTypes: 'Todos',
@@ -62,7 +61,7 @@ export const STOCK_TEXT_PT_BR = {
   transfers: 'Transferências',
 
   // Help texts ("?" button)
-  movementsHelp: 'Cada linha é um item de pedido que entrou ou saiu de um local de estoque. O tipo vem do pedido (venda, compra, compra estimada, transferência ou perda). Com um local escolhido, + é entrada nele e − é saída dele.',
+  movementsHelp: 'Cada linha é um item de pedido que entrou ou saiu de um local de estoque. O tipo vem do pedido (venda, compra, transferência ou perda). Com um local escolhido, + é entrada nele e − é saída dele.',
   balancesHelp: 'Saldo de cada produto neste local. Vendas = vendido e ainda não entregue; Pedidos = compras em aberto; Trânsito = transferências a caminho. No Full, "No Mercado Livre" é o saldo informado pelo marketplace. Valor que a API não informou aparece como "—".',
   suggestionsHelp: 'Produtos para comprar pelas vendas do período, ordenados pelo lucro e agrupados por fornecedor.',
   suggestionsHelpMore: 'A quantidade cobre o máximo do estoque próprio e o próximo envio ao Full, menos o saldo e as compras em aberto. O pedido gerado fica como rascunho, um por fornecedor.',
